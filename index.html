@@ -436,6 +436,48 @@
           <p id="dashboard-date" class="text-lg sm:text-3xl md:text-4xl font-black text-brand-gold tabular-nums flex-shrink-0 leading-none text-right" style="font-family: 'Orbitron', sans-serif; letter-spacing: 0.03em;">--</p>
         </div>
 
+        <section id="radio-card" class="bg-brand-brownCard border border-brand-gold/30 p-4 rounded-2xl shadow-lg space-y-3">
+          <div class="flex justify-between items-center">
+            <h3 class="text-sm font-bold text-brand-gold flex items-center gap-2"><span>📻</span> GET Radio</h3>
+            <p id="radio-card-status" class="text-[10px] font-bold text-emerald-400"></p>
+          </div>
+          <div id="radio-now"></div>
+          <div id="radio-groups" class="flex gap-1.5 overflow-x-auto pb-1"></div>
+          <div id="radio-list" class="space-y-1.5"></div>
+          <p id="radio-group-note" class="hidden text-[10px] leading-relaxed text-amber-200/70 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3"></p>
+
+          <details class="bg-brand-black/40 border border-brand-gold/20 rounded-xl p-3">
+            <summary class="text-xs font-bold text-brand-gold cursor-pointer">Find or add a station</summary>
+            <div class="mt-3 space-y-3">
+              <form onsubmit="event.preventDefault(); radioRunSearch();" autocomplete="off" class="space-y-2">
+                <div class="grid grid-cols-3 gap-2">
+                  <input id="radio-search-q" placeholder="Station or town" class="col-span-2 bg-brand-black border border-brand-gold/30 rounded-lg px-3 py-2.5 text-sm text-amber-100 focus:outline-none focus:border-brand-gold">
+                  <select id="radio-search-cc" aria-label="Country" class="bg-brand-black border border-brand-gold/30 rounded-lg px-2 py-2.5 text-sm text-amber-100 focus:outline-none focus:border-brand-gold">
+                    <option value="ES" selected>Spain</option>
+                    <option value="NL">Netherlands</option>
+                    <option value="">Anywhere</option>
+                  </select>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="radioSearchChip('Chiclana','ES')" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-black/60 border border-brand-gold/30 text-amber-200/80">Chiclana</button>
+                  <button type="button" onclick="radioSearchChip('Cádiz','ES')" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-black/60 border border-brand-gold/30 text-amber-200/80">Cádiz</button>
+                  <button type="button" onclick="radioSearchChip('Andalucía','ES')" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-black/60 border border-brand-gold/30 text-amber-200/80">Andalucía</button>
+                </div>
+                <button type="submit" class="w-full bg-brand-gold hover:bg-brand-goldLight text-brand-black font-bold text-xs py-2.5 rounded-lg transition">Search</button>
+              </form>
+              <div id="radio-results" class="space-y-1.5"></div>
+
+              <div class="pt-3 border-t border-brand-gold/20 space-y-2">
+                <p class="text-[10px] text-amber-200/50 uppercase tracking-wider">Add a stream by address</p>
+                <input id="radio-fav-name" maxlength="60" placeholder="Station name" class="w-full bg-brand-black border border-brand-gold/30 rounded-lg px-3 py-2.5 text-sm text-amber-100 focus:outline-none focus:border-brand-gold">
+                <input id="radio-fav-url" inputmode="url" placeholder="https://..." class="w-full bg-brand-black border border-brand-gold/30 rounded-lg px-3 py-2.5 text-sm text-amber-100 focus:outline-none focus:border-brand-gold">
+                <p id="radio-fav-error" class="hidden text-[11px] text-red-400"></p>
+                <button type="button" onclick="radioAddCustom()" class="w-full bg-brand-black/60 hover:bg-brand-black border border-brand-gold/40 text-brand-gold font-bold text-xs py-2.5 rounded-lg transition">Save to My stations</button>
+              </div>
+            </div>
+          </details>
+        </section>
+
         <section class="bg-brand-brownCard border border-brand-gold/30 p-5 rounded-2xl shadow-lg space-y-3">
           <div class="flex justify-between items-center border-b border-brand-gold/20 pb-2">
             <h3 class="text-sm font-bold text-brand-gold flex items-center gap-2"><span>📢</span> GET Hub Updates</h3>
@@ -2943,6 +2985,7 @@
       });
 
       logoutBtn.addEventListener('click', async () => {
+        if (typeof radioStop === 'function') radioStop();
         await supabaseClient.auth.signOut();
         currentUser = null;
         currentUserEmail = '';
@@ -8026,6 +8069,651 @@ ${st.unpricedCount ? `<div class="sub" style="margin-top:8px">${st.unpricedCount
       setTimeout(() => { if (frame.parentNode) frame.parentNode.removeChild(frame); }, 60000);
     }
 
+    // ============================================================
+    // GET RADIO
+    // ============================================================
+    // One <audio> element lives at the bottom of the page, outside every tab, so playback
+    // carries on while you move around the app. A mini bar stays on screen while a station
+    // is selected. Stations either have known stream addresses, or are looked up live in the
+    // open Radio Browser directory (HTTPS streams that passed their last working check).
+
+    const RADIO_ST = 'https://playerservices.streamtheworld.com/api/livestream-redirect/';
+    const RADIO_API_HOSTS = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://nl1.api.radio-browser.info', 'https://at1.api.radio-browser.info'];
+    const RADIO_API_TIMEOUT_MS = 7000;
+    const RADIO_CONNECT_TIMEOUT_MS = 15000;
+    const RADIO_RETRY_DELAY_MS = 2000;
+    const RADIO_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+    const RADIO_SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+
+    const RADIO_GROUPS = [
+      { key: 'nl', label: 'Netherlands' },
+      { key: 'es', label: 'Spain · Chiclana & Cádiz' },
+      { key: 'emergency', label: 'Emergency & news' },
+      { key: 'mine', label: '★ My stations' }
+    ];
+
+    const RADIO_STATIONS = [
+      { id: 'radio538', group: 'nl', name: 'Radio 538', desc: 'Dutch hit radio', urls: [RADIO_ST + 'RADIO538.mp3'] },
+      { id: 'veronica', group: 'nl', name: 'Veronica', desc: 'Dutch pop & rock', urls: [RADIO_ST + 'VERONICA.mp3', RADIO_ST + 'VERONICAAAC.aac'] },
+      { id: 'skyradio', group: 'nl', name: 'Sky Radio', desc: 'Dutch easy hits', urls: [RADIO_ST + 'SKYRADIO.mp3', 'https://19993.live.streamtheworld.com/SKYRADIO.mp3'] },
+      { id: 'qmusic', group: 'nl', name: 'Qmusic', desc: 'Dutch hit radio', urls: ['https://icecast-qmusicnl-cdp.triple-it.nl/Qmusic_nl_live_96.mp3'] },
+      { id: 'npo2', group: 'nl', name: 'NPO Radio 2', desc: 'Dutch public radio', urls: ['https://icecast.omroep.nl/radio2-bb-mp3', 'https://icecast.omroep.nl/radio2-sb-mp3'] },
+      { id: 'hcpower', group: 'nl', name: 'Hardcore Power Radio', desc: 'Hardcore & gabber', find: { names: ['Hardcore Power Radio', 'Hardcore Power'], country: 'NL' } },
+      { id: 'moh', group: 'nl', name: 'Masters of Hardcore Radio', desc: 'Hardcore', find: { names: ['Masters of Hardcore Radio', 'Masters of Hardcore'], country: '' } },
+
+      { id: 'radiochiclana', group: 'es', name: 'Radio Chiclana', desc: 'Local radio, Chiclana de la Frontera', find: { names: ['Radio Chiclana'], country: 'ES' } },
+      { id: 'canalsur', group: 'es', name: 'Canal Sur Radio', desc: 'Andalusian public radio', find: { names: ['Canal Sur Radio'], country: 'ES' } },
+      { id: 'ser', group: 'es', name: 'Cadena SER', desc: 'News & talk (SER Cádiz if available)', find: { names: ['Cadena SER Cádiz', 'SER Cádiz', 'Cadena SER'], country: 'ES' } },
+      { id: 'ondacero', group: 'es', name: 'Onda Cero', desc: 'News & talk (Cádiz if available)', find: { names: ['Onda Cero Cádiz', 'Onda Cero'], country: 'ES' } },
+      { id: 'cope', group: 'es', name: 'COPE', desc: 'News & talk (Cádiz if available)', find: { names: ['COPE Cádiz', 'COPE'], country: 'ES' } },
+
+      { id: 'rne1', group: 'emergency', name: 'RNE Radio 1', desc: 'National public radio · news & information', find: { names: ['RNE Radio 1', 'Radio Nacional de España Radio 1', 'Radio 1 RNE'], country: 'ES' } },
+      { id: 'rne5', group: 'emergency', name: 'RNE Radio 5', desc: 'National public radio · rolling news', find: { names: ['RNE Radio 5', 'Radio 5 Todo Noticias', 'Radio 5'], country: 'ES' } },
+      { id: 'rai', group: 'emergency', name: 'Radio Andalucía Información', desc: 'Andalusian public news radio', find: { names: ['Radio Andalucía Información', 'Andalucía Información'], country: 'ES' } }
+    ];
+
+    const RADIO_GROUP_NOTES = {
+      emergency: 'Spain has no single official emergency stream. Civil-protection advice is to keep a battery-powered radio tuned to your local stations, and to know 112 and the ES-Alert phone alerts. These are the national and Andalusian public news broadcasters. Streams need internet, so in a blackout or when the mobile network is down, a battery or wind-up FM/AM radio is the dependable backup.'
+    };
+
+    const radioState = {
+      current: null, status: 'idle', message: '', candidates: [], index: 0, resolverTried: false,
+      token: 0, unlocking: false, wasPlaying: false, retries: 0, connectTimer: null,
+      group: 'nl', volume: 0.8, favorites: [], results: [], searching: false, searchMessage: '', wired: false
+    };
+
+    // ---------- pure helpers ----------
+
+    function radioEsc(v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function radioNorm(s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    // Every word of the query must appear as a whole word in the station name.
+    function radioNameMatches(stationName, query) {
+      const n = ' ' + radioNorm(stationName) + ' ';
+      const words = radioNorm(query).split(' ').filter(Boolean);
+      return words.length > 0 && words.every(w => n.includes(' ' + w + ' '));
+    }
+
+    // Keeps only streams a browser on an HTTPS page can actually play, best-voted first.
+    function radioPickStreams(rows, query, max) {
+      const seen = new Set();
+      const out = [];
+      (rows || []).forEach(r => {
+        const url = String((r && (r.url_resolved || r.url)) || '');
+        if (!/^https:\/\//i.test(url)) return;
+        if (Number(r.lastcheckok) !== 1) return;
+        if (Number(r.hls) === 1) return;
+        if (Number(r.ssl_error) === 1) return;
+        if (query && !radioNameMatches(r.name, query)) return;
+        if (seen.has(url)) return;
+        seen.add(url);
+        out.push({ uuid: r.stationuuid, name: r.name, url, country: r.countrycode || '', codec: r.codec || '', bitrate: Number(r.bitrate) || 0, votes: Number(r.votes) || 0 });
+      });
+      out.sort((a, b) => (b.votes - a.votes) || (b.bitrate - a.bitrate));
+      return max ? out.slice(0, max) : out;
+    }
+
+    function radioVolumeSupported() {
+      try { const a = new Audio(); a.volume = 0.5; return a.volume === 0.5; } catch (e) { return false; }
+    }
+
+    function radioAudio() { return document.getElementById('radio-audio'); }
+
+    // ---------- storage ----------
+
+    function radioStorageGet(key, fallback) {
+      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+    }
+    function radioStorageSet(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable */ }
+    }
+    function radioCacheGet(key) {
+      const all = radioStorageGet('getRadioResolve', {});
+      const hit = all[key];
+      return (hit && Array.isArray(hit.urls) && hit.urls.length && Date.now() - hit.t < RADIO_CACHE_TTL_MS) ? hit.urls : null;
+    }
+    function radioCacheSet(key, urls) {
+      const all = radioStorageGet('getRadioResolve', {});
+      all[key] = { t: Date.now(), urls };
+      radioStorageSet('getRadioResolve', all);
+    }
+    function radioCacheClear(key) {
+      const all = radioStorageGet('getRadioResolve', {});
+      delete all[key];
+      radioStorageSet('getRadioResolve', all);
+    }
+
+    // ---------- station directory (Radio Browser) ----------
+
+    async function radioApiGet(path) {
+      let lastErr = null;
+      for (const host of RADIO_API_HOSTS) {
+        let timer = null;
+        try {
+          const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+          if (ctl) timer = setTimeout(() => ctl.abort(), RADIO_API_TIMEOUT_MS);
+          const res = await fetch(host + path, ctl ? { signal: ctl.signal } : undefined);
+          if (timer) clearTimeout(timer);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return await res.json();
+        } catch (e) {
+          if (timer) clearTimeout(timer);
+          lastErr = e;
+        }
+      }
+      throw lastErr || new Error('Station directory unavailable');
+    }
+
+    function radioSearchPath(name, country, limit) {
+      return '/json/stations/search?name=' + encodeURIComponent(name) + '&hidebroken=true&is_https=true&order=votes&reverse=true&limit=' + (limit || 25) +
+        (country ? '&countrycode=' + encodeURIComponent(country) : '');
+    }
+
+    // Returns stream addresses for a station defined by name. Throws if the directory can't be reached.
+    async function radioResolveStation(st, fresh) {
+      if (!st || !st.find) return [];
+      const key = 'find:' + (st.find.country || '') + ':' + st.find.names.join('|');
+      if (!fresh) {
+        const cached = radioCacheGet(key);
+        if (cached) return cached;
+      }
+      for (const q of st.find.names) {
+        const rows = await radioApiGet(radioSearchPath(q, st.find.country, 25));
+        const picks = radioPickStreams(rows, q, 4);
+        if (picks.length) {
+          const urls = picks.map(p => p.url);
+          radioCacheSet(key, urls);
+          return urls;
+        }
+      }
+      return [];
+    }
+
+    // ---------- stations & favourites ----------
+
+    function radioAllStations() {
+      return RADIO_STATIONS.concat(radioState.favorites.map(f => ({ id: f.id, group: 'mine', name: f.name, desc: [f.country, f.codec, f.bitrate ? f.bitrate + ' kbps' : ''].filter(Boolean).join(' · ') || 'Saved station', urls: [f.url], fav: true })));
+    }
+    function radioFindStation(id) {
+      return radioAllStations().find(s => s.id === id) || radioState.results.map(radioResultToStation).find(s => s.id === id) || null;
+    }
+    function radioResultToStation(r) {
+      return { id: 'result:' + (r.uuid || r.url), group: 'result', name: r.name, desc: [r.country, r.codec].filter(Boolean).join(' · '), urls: [r.url] };
+    }
+
+    function radioLoadFavorites() {
+      const list = radioStorageGet('getRadioFavorites', []);
+      radioState.favorites = Array.isArray(list) ? list.filter(f => f && f.id && f.name && /^https:\/\//i.test(String(f.url || ''))).slice(0, 40) : [];
+    }
+    function radioSaveFavorites() { radioStorageSet('getRadioFavorites', radioState.favorites); }
+
+    function radioSaveResult(i) {
+      const r = radioState.results[i];
+      if (!r) return;
+      if (radioState.favorites.some(f => f.url === r.url)) { radioToast('Already in My stations'); return; }
+      if (radioState.favorites.length >= 40) { radioToast('My stations is full (40). Remove one first.'); return; }
+      radioState.favorites.push({ id: 'fav:' + (r.uuid || ('u' + Date.now())), name: r.name, url: r.url, country: r.country, codec: r.codec, bitrate: r.bitrate });
+      radioSaveFavorites();
+      radioState.group = 'mine';
+      renderRadio();
+      radioToast('Saved to My stations');
+    }
+
+    function radioRemoveFavorite(id) {
+      const f = radioState.favorites.find(x => x.id === id);
+      if (!f) return;
+      if (!confirm('Remove "' + f.name + '" from My stations?')) return;
+      if (radioState.current && radioState.current.id === id) radioStop();
+      radioState.favorites = radioState.favorites.filter(x => x.id !== id);
+      radioSaveFavorites();
+      renderRadio();
+    }
+
+    function radioAddCustom() {
+      const nameEl = document.getElementById('radio-fav-name');
+      const urlEl = document.getElementById('radio-fav-url');
+      const err = document.getElementById('radio-fav-error');
+      const name = ((nameEl && nameEl.value) || '').trim();
+      const url = ((urlEl && urlEl.value) || '').trim();
+      const fail = msg => { if (err) { err.textContent = msg; err.classList.remove('hidden'); } };
+      if (!name) { fail('Give the station a name.'); return; }
+      if (name.length > 60) { fail('Names can be up to 60 characters.'); return; }
+      if (!/^https:\/\/[^\s]+$/i.test(url)) { fail('The stream address must start with https:// (plain http:// streams are blocked by browsers on a secure page).'); return; }
+      if (radioState.favorites.some(f => f.url === url)) { fail('That address is already saved.'); return; }
+      if (radioState.favorites.length >= 40) { fail('My stations is full (40).'); return; }
+      if (err) err.classList.add('hidden');
+      radioState.favorites.push({ id: 'fav:custom-' + Date.now(), name, url, country: '', codec: '', bitrate: 0 });
+      radioSaveFavorites();
+      if (nameEl) nameEl.value = '';
+      if (urlEl) urlEl.value = '';
+      radioState.group = 'mine';
+      renderRadio();
+      radioToast('Saved to My stations');
+    }
+
+    // ---------- search ----------
+
+    async function radioRunSearch() {
+      const s = radioState;
+      const q = ((document.getElementById('radio-search-q') || {}).value || '').trim();
+      const cc = ((document.getElementById('radio-search-cc') || {}).value || '').trim();
+      if (q.length < 2) { s.searchMessage = 'Type at least 2 letters.'; s.results = []; renderRadioResults(); return; }
+      s.searching = true; s.searchMessage = 'Searching...'; renderRadioResults();
+      try {
+        const rows = await radioApiGet(radioSearchPath(q, cc, 40));
+        s.results = radioPickStreams(rows, '', 20);
+        s.searchMessage = s.results.length ? '' : 'No working secure streams found for that search.';
+      } catch (e) {
+        s.results = [];
+        s.searchMessage = 'Could not reach the station directory. Check your connection and try again.';
+      }
+      s.searching = false;
+      renderRadioResults();
+    }
+
+    function radioSearchChip(q, cc) {
+      const qe = document.getElementById('radio-search-q');
+      const ce = document.getElementById('radio-search-cc');
+      if (qe) qe.value = q;
+      if (ce) ce.value = cc;
+      radioRunSearch();
+    }
+
+    function radioPlayResult(i) {
+      const r = radioState.results[i];
+      if (r) radioPlay(radioResultToStation(r).id);
+    }
+
+    // ---------- playback ----------
+
+    function radioSetStatus(status, message) {
+      radioState.status = status;
+      radioState.message = message || '';
+      renderRadio();
+      radioUpdateMediaSession();
+    }
+
+    function radioClearConnectTimer() {
+      if (radioState.connectTimer) { clearTimeout(radioState.connectTimer); radioState.connectTimer = null; }
+    }
+
+    // iOS only lets audio start from inside a tap. Stations that need an address look-up wait
+    // on the network first, so play a silent clip right now to keep the tap's permission.
+    function radioUnlock() {
+      const a = radioAudio();
+      if (!a) return;
+      radioState.unlocking = true;
+      try { a.src = RADIO_SILENT_WAV; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
+    }
+
+    function radioPlay(id) {
+      const s = radioState;
+      const st = radioFindStation(id);
+      if (!st) return;
+      if (s.current && s.current.id === id && (s.status === 'playing' || s.status === 'connecting')) { radioTogglePause(); return; }
+      if (s.current && s.current.id === id && s.status === 'paused') { radioTogglePause(); return; }
+
+      const token = ++s.token;
+      radioClearConnectTimer();
+      s.current = st;
+      s.candidates = st.urls ? st.urls.slice() : [];
+      s.index = 0;
+      s.resolverTried = false;
+      s.wasPlaying = false;
+      s.retries = 0;
+      radioSetStatus('connecting', 'Connecting...');
+      if (!s.candidates.length) radioUnlock();
+      radioStartCandidates(token);
+    }
+
+    async function radioStartCandidates(token) {
+      const s = radioState;
+      if (s.candidates.length) { radioLoadCandidate(token); return; }
+      await radioResolveAndContinue(token, false);
+    }
+
+    async function radioResolveAndContinue(token, fresh) {
+      const s = radioState;
+      const st = s.current;
+      if (!st || !st.find) { radioFail(token, 'This stream could not be played.'); return; }
+      s.resolverTried = true;
+      radioSetStatus('connecting', 'Finding a live stream...');
+      let urls;
+      try {
+        urls = await radioResolveStation(st, fresh);
+      } catch (e) {
+        if (token !== s.token) return;
+        radioFail(token, 'Could not reach the station directory. Check your connection.');
+        return;
+      }
+      if (token !== s.token) return; // the user picked something else meanwhile
+      const tried = new Set(s.candidates);
+      urls = urls.filter(u => !tried.has(u));
+      if (!urls.length) {
+        radioFail(token, 'No working secure stream found for this station. Try Find a station below.');
+        return;
+      }
+      s.candidates = urls;
+      s.index = 0;
+      s.unlocking = false;
+      radioLoadCandidate(token);
+    }
+
+    function radioLoadCandidate(token) {
+      const s = radioState;
+      const a = radioAudio();
+      if (token !== s.token || !a) return;
+      const url = s.candidates[s.index];
+      s.unlocking = false;
+      radioClearConnectTimer();
+      try {
+        a.src = url;
+        a.volume = s.volume;
+        const p = a.play();
+        if (p && p.catch) {
+          p.catch(err => {
+            if (token !== s.token) return;
+            if (err && err.name === 'AbortError') return; // a newer request replaced this one
+            if (err && err.name === 'NotAllowedError') { radioClearConnectTimer(); radioSetStatus('paused', 'Tap play to start'); return; }
+            radioHandleFailure(token);
+          });
+        }
+      } catch (e) {
+        radioHandleFailure(token);
+        return;
+      }
+      s.connectTimer = setTimeout(() => { if (token === s.token && s.status === 'connecting') radioHandleFailure(token); }, RADIO_CONNECT_TIMEOUT_MS);
+    }
+
+    // A dropped connection retries the same address twice before moving on.
+    function radioHandleFailure(token) {
+      const s = radioState;
+      if (token !== s.token || !s.current || (s.status !== 'connecting' && s.status !== 'playing')) return;
+      radioClearConnectTimer();
+      if (s.wasPlaying && s.retries < 2) {
+        s.retries++;
+        radioSetStatus('connecting', 'Reconnecting...');
+        setTimeout(() => { if (token === s.token && s.status === 'connecting') radioLoadCandidate(token); }, RADIO_RETRY_DELAY_MS);
+        return;
+      }
+      radioNextCandidate(token);
+    }
+
+    function radioNextCandidate(token) {
+      const s = radioState;
+      if (token !== s.token || !s.current) return;
+      s.wasPlaying = false;
+      if (s.index + 1 < s.candidates.length) {
+        s.index++;
+        radioSetStatus('connecting', 'Trying a backup stream...');
+        radioLoadCandidate(token);
+        return;
+      }
+      if (s.current.find && !s.resolverTried) { radioResolveAndContinue(token, false); return; }
+      if (s.current.find && s.resolverTried) {
+        // Cached addresses may have gone stale: look once more, ignoring the cache.
+        const key = 'find:' + (s.current.find.country || '') + ':' + s.current.find.names.join('|');
+        if (!s.refreshedOnce) { s.refreshedOnce = true; radioCacheClear(key); radioResolveAndContinue(token, true); return; }
+      }
+      radioFail(token, 'This stream is not responding. It may be offline right now.');
+    }
+
+    function radioFail(token, message) {
+      const s = radioState;
+      if (token !== s.token) return;
+      radioClearConnectTimer();
+      s.unlocking = false;
+      s.refreshedOnce = false;
+      const a = radioAudio();
+      if (a) { try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) { /* ignore */ } }
+      radioSetStatus('error', message);
+    }
+
+    function radioReleaseStream() {
+      const a = radioAudio();
+      if (a) { try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) { /* ignore */ } }
+    }
+
+    // Live radio shouldn't resume from an old buffer, so pause drops the stream and play reconnects.
+    function radioTogglePause() {
+      const s = radioState;
+      if (!s.current) return;
+      if (s.status === 'playing' || s.status === 'connecting') {
+        s.token++;
+        radioClearConnectTimer();
+        radioReleaseStream();
+        radioSetStatus('paused', 'Paused');
+      } else {
+        const token = ++s.token;
+        s.index = 0;
+        s.wasPlaying = false;
+        s.retries = 0;
+        s.refreshedOnce = false;
+        radioSetStatus('connecting', 'Connecting...');
+        if (!s.candidates.length) radioUnlock();
+        radioStartCandidates(token);
+      }
+    }
+
+    function radioStop() {
+      const s = radioState;
+      s.token++;
+      radioClearConnectTimer();
+      radioReleaseStream();
+      s.current = null;
+      s.status = 'idle';
+      s.message = '';
+      s.candidates = [];
+      s.unlocking = false;
+      renderRadio();
+      radioUpdateMediaSession();
+    }
+
+    function radioSetVolume(v) {
+      const n = Math.max(0, Math.min(1, Number(v) / 100));
+      radioState.volume = isNaN(n) ? 0.8 : n;
+      const a = radioAudio();
+      if (a) a.volume = radioState.volume;
+      radioStorageSet('getRadioVolume', radioState.volume);
+    }
+
+    function radioUpdateMediaSession() {
+      try {
+        if (!('mediaSession' in navigator)) return;
+        const s = radioState;
+        if (!s.current) { navigator.mediaSession.metadata = null; return; }
+        if (typeof MediaMetadata !== 'undefined') {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: s.current.name, artist: 'GET Radio',
+            artwork: [{ src: './Logo.png.png', sizes: '512x512', type: 'image/png' }]
+          });
+        }
+        navigator.mediaSession.playbackState = s.status === 'playing' ? 'playing' : 'paused';
+      } catch (e) { /* not supported */ }
+    }
+
+    function radioWireMediaSessionActions() {
+      try {
+        if (!('mediaSession' in navigator)) return;
+        navigator.mediaSession.setActionHandler('play', () => { if (radioState.current && radioState.status !== 'playing') radioTogglePause(); });
+        navigator.mediaSession.setActionHandler('pause', () => { if (radioState.status === 'playing' || radioState.status === 'connecting') radioTogglePause(); });
+        navigator.mediaSession.setActionHandler('stop', () => radioStop());
+      } catch (e) { /* not supported */ }
+    }
+
+    function radioOnAudioEvent(kind) {
+      const s = radioState;
+      if (s.unlocking || !s.current) return;
+      if (kind === 'playing') {
+        radioClearConnectTimer();
+        s.wasPlaying = true;
+        s.retries = 0;
+        s.refreshedOnce = false;
+        if (s.status !== 'playing') radioSetStatus('playing', 'LIVE');
+      } else if (kind === 'waiting' || kind === 'stalled') {
+        if (s.status === 'playing') radioSetStatus('connecting', 'Buffering...');
+      } else if (kind === 'error' || kind === 'ended') {
+        if (s.status === 'playing' || s.status === 'connecting') radioHandleFailure(s.token);
+      }
+    }
+
+    // ---------- rendering ----------
+
+    function radioToast(msg) {
+      if (typeof groToast === 'function') groToast(msg);
+    }
+
+    function radioStatusLabel() {
+      const s = radioState;
+      if (s.status === 'playing') return '● LIVE';
+      if (s.status === 'connecting') return s.message || 'Connecting...';
+      if (s.status === 'paused') return s.message || 'Paused';
+      if (s.status === 'error') return s.message || 'Could not play';
+      return '';
+    }
+
+    function renderRadioNow() {
+      const el = document.getElementById('radio-now');
+      if (!el) return;
+      const s = radioState;
+      if (!s.current) {
+        el.innerHTML = '<p class="text-[11px] text-amber-200/60 text-center bg-brand-black/40 border border-brand-gold/10 rounded-xl p-3">Tap a station to listen. It keeps playing while you use the other tabs.</p>';
+        return;
+      }
+      const playing = s.status === 'playing' || s.status === 'connecting';
+      const volumeUi = radioVolumeSupported()
+        ? `<input type="range" min="0" max="100" value="${Math.round(s.volume * 100)}" oninput="radioSetVolume(this.value)" aria-label="Volume" class="flex-grow min-w-0" style="accent-color: rgb(var(--brand-gold));">`
+        : '<span class="flex-grow text-[10px] text-amber-200/40">Use your phone volume buttons.</span>';
+      el.innerHTML = `
+        <div class="bg-brand-black/60 border border-brand-gold/40 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-black text-brand-gold text-base truncate">📻 ${radioEsc(s.current.name)}</p>
+            <p class="flex-shrink-0 text-[11px] font-bold ${s.status === 'playing' ? 'text-emerald-400 animate-pulse' : s.status === 'error' ? 'text-red-400' : 'text-amber-200/70'}">${radioEsc(radioStatusLabel())}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="radioTogglePause()" aria-label="${playing ? 'Pause' : 'Play'}" class="flex-shrink-0 w-11 h-11 rounded-full bg-brand-gold text-brand-black font-black text-lg">${playing ? '⏸' : '▶'}</button>
+            <button onclick="radioStop()" aria-label="Stop radio" class="flex-shrink-0 w-11 h-11 rounded-full bg-brand-brownCard border border-brand-gold/40 text-brand-gold font-black">■</button>
+            ${volumeUi}
+          </div>
+        </div>`;
+    }
+
+    function renderRadioGroups() {
+      const el = document.getElementById('radio-groups');
+      if (!el) return;
+      el.innerHTML = RADIO_GROUPS.map(g => `<button onclick="radioSetGroup('${g.key}')" class="flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${radioState.group === g.key ? 'bg-brand-gold text-brand-black border-brand-gold' : 'bg-brand-black/60 text-amber-100 border-brand-gold/30'}">${radioEsc(g.label)}</button>`).join('');
+    }
+
+    function radioSetGroup(key) {
+      radioState.group = key;
+      renderRadioGroups();
+      renderRadioList();
+    }
+
+    function radioRowHtml(st) {
+      const s = radioState;
+      const active = s.current && s.current.id === st.id;
+      const icon = active ? (s.status === 'playing' ? '⏸' : s.status === 'connecting' ? '…' : s.status === 'error' ? '!' : '▶') : '▶';
+      const state = active ? radioStatusLabel() : '';
+      const main = `
+        <button onclick="radioPlay('${radioEsc(st.id)}')" class="flex-grow min-w-0 flex items-center gap-3 text-left rounded-xl border px-3 py-2.5 transition ${active ? 'border-brand-gold bg-brand-gold/10' : 'border-brand-gold/15 bg-brand-black/50 hover:border-brand-gold/50'}">
+          <span class="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-base ${active ? 'bg-brand-gold text-brand-black' : 'bg-brand-brownCard text-brand-gold border border-brand-gold/30'}">${icon}</span>
+          <span class="min-w-0 flex-grow">
+            <span class="block font-bold text-sm text-amber-100 truncate">${radioEsc(st.name)}</span>
+            <span class="block text-[10px] text-amber-200/60 truncate">${radioEsc(st.desc || '')}</span>
+          </span>
+          ${state ? `<span class="flex-shrink-0 text-[10px] font-bold ${s.status === 'playing' ? 'text-emerald-400' : s.status === 'error' ? 'text-red-400' : 'text-amber-200/70'}">${radioEsc(state)}</span>` : ''}
+        </button>`;
+      if (!st.fav) return `<div class="flex">${main}</div>`;
+      return `<div class="flex items-stretch gap-1.5">${main}<button onclick="radioRemoveFavorite('${radioEsc(st.id)}')" aria-label="Remove ${radioEsc(st.name)}" class="flex-shrink-0 w-10 rounded-xl bg-red-900/30 border border-red-500/30 text-red-300 text-sm">✕</button></div>`;
+    }
+
+    function renderRadioList() {
+      const el = document.getElementById('radio-list');
+      const noteEl = document.getElementById('radio-group-note');
+      if (!el) return;
+      const group = radioState.group;
+      const stations = radioAllStations().filter(s => s.group === group);
+      el.innerHTML = stations.length ? stations.map(radioRowHtml).join('')
+        : '<p class="text-[11px] text-amber-200/60 text-center bg-brand-black/40 border border-brand-gold/10 rounded-xl p-3">Nothing saved yet. Use Find or add a station below, then press ☆ Save.</p>';
+      if (noteEl) {
+        const note = RADIO_GROUP_NOTES[group];
+        if (note) { noteEl.textContent = note; noteEl.classList.remove('hidden'); } else { noteEl.textContent = ''; noteEl.classList.add('hidden'); }
+      }
+    }
+
+    function renderRadioResults() {
+      const el = document.getElementById('radio-results');
+      if (!el) return;
+      const s = radioState;
+      if (s.searchMessage && !s.results.length) { el.innerHTML = `<p class="text-[11px] text-amber-200/60">${radioEsc(s.searchMessage)}</p>`; return; }
+      el.innerHTML = s.results.map((r, i) => {
+        const saved = s.favorites.some(f => f.url === r.url);
+        const meta = [r.country, r.codec, r.bitrate ? r.bitrate + ' kbps' : ''].filter(Boolean).join(' · ');
+        return `<div class="flex items-center gap-2 bg-brand-black/50 border border-brand-gold/15 rounded-xl px-3 py-2">
+          <div class="min-w-0 flex-grow"><p class="text-xs font-bold text-amber-100 truncate">${radioEsc(r.name)}</p><p class="text-[10px] text-amber-200/50 truncate">${radioEsc(meta)}</p></div>
+          <button onclick="radioPlayResult(${i})" aria-label="Play ${radioEsc(r.name)}" class="flex-shrink-0 w-9 h-9 rounded-full bg-brand-gold text-brand-black font-black">▶</button>
+          <button onclick="radioSaveResult(${i})" aria-label="Save ${radioEsc(r.name)}" class="flex-shrink-0 px-2.5 h-9 rounded-lg text-[11px] font-bold border ${saved ? 'bg-emerald-700/30 text-emerald-300 border-emerald-500/40' : 'bg-brand-black/60 text-brand-gold border-brand-gold/40'}">${saved ? '★ Saved' : '☆ Save'}</button>
+        </div>`;
+      }).join('');
+    }
+
+    function renderRadioMini() {
+      const el = document.getElementById('radio-mini');
+      const s = radioState;
+      if (!el) return;
+      const show = !!s.current;
+      el.classList.toggle('hidden', !show);
+      // Make room so the bar never covers the end of a page or the back-to-top button.
+      if (document.body && document.body.style) document.body.style.paddingBottom = show ? '72px' : '';
+      const top = document.getElementById('back-to-top-btn');
+      if (top && top.style) top.style.bottom = show ? '88px' : '';
+      if (!show) { el.innerHTML = ''; return; }
+      const playing = s.status === 'playing' || s.status === 'connecting';
+      el.innerHTML = `
+        <div class="flex items-center gap-3 bg-brand-black/95 backdrop-blur border-t border-brand-gold/50 px-3 pt-2" style="padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));">
+          <button onclick="switchTab('dashboard')" class="min-w-0 flex-grow text-left" aria-label="Open the radio on the Dashboard">
+            <span class="block text-xs font-bold text-brand-gold truncate">📻 ${radioEsc(s.current.name)}</span>
+            <span class="block text-[10px] ${s.status === 'playing' ? 'text-emerald-400' : s.status === 'error' ? 'text-red-400' : 'text-amber-200/60'} truncate">${radioEsc(radioStatusLabel())}</span>
+          </button>
+          <button onclick="radioTogglePause()" aria-label="${playing ? 'Pause' : 'Play'}" class="flex-shrink-0 w-10 h-10 rounded-full bg-brand-gold text-brand-black font-black">${playing ? '⏸' : '▶'}</button>
+          <button onclick="radioStop()" aria-label="Stop radio" class="flex-shrink-0 w-10 h-10 rounded-full bg-brand-brownCard border border-brand-gold/40 text-brand-gold font-black">■</button>
+        </div>`;
+    }
+
+    function renderRadio() {
+      renderRadioNow();
+      renderRadioGroups();
+      renderRadioList();
+      renderRadioMini();
+      const st = document.getElementById('radio-card-status');
+      if (st) st.textContent = radioState.current && radioState.status === 'playing' ? '● LIVE' : '';
+    }
+
+    function radioInit() {
+      const s = radioState;
+      radioLoadFavorites();
+      const vol = radioStorageGet('getRadioVolume', null);
+      if (typeof vol === 'number' && vol >= 0 && vol <= 1) s.volume = vol;
+      const a = radioAudio();
+      if (a && !s.wired) {
+        s.wired = true;
+        ['playing', 'waiting', 'stalled', 'error', 'ended'].forEach(ev => a.addEventListener(ev, () => radioOnAudioEvent(ev)));
+        a.volume = s.volume;
+        radioWireMediaSessionActions();
+      }
+      renderRadio();
+      renderRadioResults();
+    }
+
+    document.addEventListener('DOMContentLoaded', radioInit);
+
     function toggleLocation() {
       if (!navigator.geolocation) return;
       isLiveLocation = !isLiveLocation;
@@ -8312,6 +9000,9 @@ ${st.unpricedCount ? `<div class="sub" style="margin-top:8px">${st.unpricedCount
   <button id="back-to-top-btn" onclick="scrollToTop()" class="hidden fixed bottom-5 right-5 z-40 bg-brand-gold hover:bg-brand-goldLight text-brand-black w-12 h-12 rounded-full shadow-lg flex items-center justify-center text-xl font-bold transition" title="Back to top" aria-label="Scroll back to top">
     ⬆
   </button>
+
+  <audio id="radio-audio" preload="none"></audio>
+  <div id="radio-mini" class="hidden fixed bottom-0 inset-x-0 z-[60]"></div>
 
   <div id="screensaver-overlay" onclick="hideScreensaver()" class="hidden fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center gap-4 cursor-pointer select-none px-4">
     <img src="./Logo.png.png" alt="GET Logo" class="h-24 sm:h-36 object-contain drop-shadow-lg opacity-90" onError="this.onerror=null; this.src='https://placehold.co/256x256/000000/D4AF37?text=GET';" />

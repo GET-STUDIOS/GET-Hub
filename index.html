@@ -4767,7 +4767,8 @@
       { id: 'memory', icon: '🧠', name: 'Memory', players: '2 Players', description: 'Match GET survival gear pairs from memory.' },
       { id: 'snake', icon: '🐍', name: 'Snake', players: '1 Player', description: 'Eat, grow, and try to beat your own high score.' },
       { id: 'chess', icon: '♞', name: 'Chess', players: '2 Players', description: 'The classic game of strategy — checkmate your opponent.' },
-      { id: 'pong', icon: '🏓', name: 'Pong', players: '1 Player vs CPU', description: 'Real-time paddle battle. First to 7 wins the match.' }
+      { id: 'pong', icon: '🏓', name: 'Pong', players: '1 Player vs CPU', description: 'Real-time paddle battle. First to 7 wins the match.' },
+      { id: 'cardgames', icon: '🃏', name: 'Card Games', players: '25 rule guides', action: 'OPEN', description: 'A rule manual for one standard deck: solo, two-player and group games.' }
     ];
 
     let gameRoomState = { screen: 'landing' };
@@ -4790,6 +4791,7 @@
       else if (screen === 'snake') root.innerHTML = renderSnakeHtml();
       else if (screen === 'chess') root.innerHTML = renderChessHtml();
       else if (screen === 'pong') root.innerHTML = renderPongHtml();
+      else if (screen === 'cardgames') root.innerHTML = renderCardGamesHtml();
     }
 
     function stopAllGameLoops() {
@@ -4815,7 +4817,7 @@
           <h3 class="font-bold text-brand-gold text-base">${escapeHtml(g.name)}</h3>
           <p class="text-[11px] text-amber-200/50 mb-2">${escapeHtml(g.players || '2 Players')}</p>
           <p class="text-xs text-amber-100/80 flex-grow mb-3">${escapeHtml(g.description)}</p>
-          <button onclick="openGame('${g.id}')" class="w-full bg-brand-gold hover:bg-brand-goldLight text-brand-black font-bold py-2 rounded-lg text-xs transition">PLAY</button>
+          <button onclick="openGame('${g.id}')" class="w-full bg-brand-gold hover:bg-brand-goldLight text-brand-black font-bold py-2 rounded-lg text-xs transition">${escapeHtml(g.action || 'PLAY')}</button>
         </div>`).join('');
 
       return `
@@ -8713,6 +8715,1219 @@ ${st.unpricedCount ? `<div class="sub" style="margin-top:8px">${st.unpricedCount
     }
 
     document.addEventListener('DOMContentLoaded', radioInit);
+
+    // ============================================================
+    // CARD GAMES (inside the Game Room): a rule manual for a standard deck
+    // ============================================================
+    // All rules live in this file, so reading a game never needs a network request. Each game
+    // teaches ONE clearly-named version of the rules. To add a game, add one object to CARD_GAMES.
+
+    const CARD_CATEGORIES = [
+      { key: 'solo', label: 'Solo', full: 'SOLO GAMES (1 PLAYER)' },
+      { key: 'two', label: 'Two player', full: 'TWO PLAYER GAMES (2 PLAYERS)' },
+      { key: 'family', label: 'Family & group', full: 'FAMILY & GROUP GAMES (3–6 PLAYERS)' },
+      { key: 'large', label: 'Large group', full: 'LARGE GROUP GAMES (4+ PLAYERS)' }
+    ];
+    const CARD_STARTER_IDS = ['klondike', 'war', 'crazy-eights', 'go-fish', 'rummy', 'hearts'];
+
+    const CARD_GAMES = [
+      // ---------------------------------------------------------------- SOLO
+      {
+        id: 'klondike', name: 'Klondike Solitaire', category: 'solo', players: [1, 1], time: '10–20 min', difficulty: 'Easy', decks: '1', art: ['K', '♠'],
+        keywords: 'patience classic windows solitaire',
+        version: `Draw-1 Klondike: you turn over one card at a time from the stock, and you may go through the stock as many times as you like. This is the friendliest version for beginners.`,
+        objective: `Move all 52 cards onto four foundation piles, one pile for each suit, each built up from Ace to King.`,
+        setup: [
+          `Shuffle one standard 52-card deck (jokers out).`,
+          `Deal seven piles in a row, left to right. Pile 1 gets 1 card, pile 2 gets 2 cards, pile 3 gets 3 cards, and so on up to pile 7 with 7 cards (28 cards in all). Overlap the cards in each pile so you can see each one. This is the "tableau".`,
+          `Turn the last card dealt to each pile face up. Every other card in the tableau stays face down.`,
+          `Put the 24 cards that are left face down as the stock. Leave a space beside it for the waste pile, and space above the tableau for four foundation piles.`
+        ],
+        rules: [
+          `On the tableau you build DOWNWARD in ALTERNATING colours. A red 6 can go on a black 7. A black 6 can go on a red 7.`,
+          `You may move any face-up card onto another pile if it fits. When you move a card, every card lying on top of it moves with it, so a whole face-up run travels together.`,
+          `When you move cards away and uncover a face-down card, turn it face up.`,
+          `Foundations: a foundation pile starts with an Ace. Build it UP in the same suit: Ace, 2, 3, 4 … Queen, King. Move a card to a foundation whenever it fits, from the tableau or from the waste pile.`,
+          `When you have no more useful moves, turn the top card of the stock face up onto the waste pile. You may play the top waste card onto a tableau pile or a foundation. If it does not fit anywhere, leave it there.`,
+          `When the stock is empty, pick up the waste pile, turn it over (do not shuffle) and use it as the new stock. You may do this as often as you like.`,
+          `Keep going until every card is on a foundation, or until no move can change anything any more.`
+        ],
+        win: `You win when all 52 cards are on the four foundations. If the stock runs round again and again with no new moves, the game is lost.`,
+        special: [
+          `Only a King (with any cards lying on it) can be moved into an empty tableau space.`,
+          `Face-down cards can never be moved.`,
+          `In this version, cards stay on the foundations once placed.`,
+          `Only the top card of the waste pile can be played.`
+        ],
+        tips: [
+          `Make moves that uncover face-down cards first. They are where your next moves come from.`,
+          `Before you draw from the stock, check the top card of every pile. You may already have a move.`,
+          `Do not empty a space unless you have a King ready to fill it.`,
+          `Do not rush middle cards (5s to 8s) up to the foundations: a black 6 may be the only card that can take a red 5 on the tableau.`
+        ]
+      },
+      {
+        id: 'spider', name: 'Spider Solitaire (1-Suit)', category: 'solo', players: [1, 1], time: '15–30 min', difficulty: 'Medium', decks: '2', art: ['A', '♠'],
+        keywords: 'patience two decks beginner',
+        version: `One-suit Spider, the beginner level. It needs TWO decks. Because every card counts as the same suit, you ignore suits completely: only the number or letter matters.`,
+        objective: `Build eight complete runs from King down to Ace and take each one off the table.`,
+        setup: [
+          `Shuffle two 52-card decks together (104 cards).`,
+          `Deal ten columns, left to right. The first four columns get 6 cards each and the last six columns get 5 cards each (54 cards in all). Overlap each column.`,
+          `Turn the last card of every column face up. All other cards stay face down.`,
+          `The 50 cards that are left form the stock, face down. You will deal them out in five rounds of ten cards.`
+        ],
+        rules: [
+          `Take a card from the open (bottom) end of a column and place it on the open end of another column if it is exactly one rank LOWER. A 7 goes on an 8, a 4 goes on a 5, a Queen goes on a King. Suits do not matter in this version.`,
+          `You may move several cards at once if they form a run in strict descending order, one rank apart, such as 9-8-7. The whole run moves together.`,
+          `When you uncover a face-down card, turn it face up.`,
+          `An empty column can take any card or any run.`,
+          `When you have no moves you want to make, deal from the stock: place one card face up on the end of each of the ten columns, left to right. You may NOT deal while any column is empty. Fill every empty column first.`,
+          `As soon as a column ends with a complete run of 13 cards from King down to Ace, take that run off the table and set it aside.`,
+          `Keep playing and dealing until you have removed all eight runs, or you cannot move any more.`
+        ],
+        win: `You win when all eight King-to-Ace runs (all 104 cards) have been removed from the table.`,
+        special: [
+          `You cannot deal a new row while any column is empty.`,
+          `A King can only be moved into an empty column, because nothing is higher to go on.`,
+          `There are no foundation piles. Everything happens in the ten columns.`,
+          `Ignoring suits is what makes this the beginner version. Do not mix in the full four-suit rules.`
+        ],
+        tips: [
+          `Try to uncover face-down cards before you deal from the stock.`,
+          `Aim to empty the columns with the fewest cards first. An empty column is very useful.`,
+          `Build your runs starting at a King if you can, since a run only counts when it starts with a King.`,
+          `Keep your runs tidy and long. Too many short runs spread across the table makes completing them hard.`
+        ]
+      },
+      {
+        id: 'freecell', name: 'FreeCell', category: 'solo', players: [1, 1], time: '15–30 min', difficulty: 'Medium', decks: '1', art: ['7', '♦'],
+        keywords: 'patience free cell strategy',
+        version: `Standard FreeCell: every card is face up, you have four free cells, and you move ONE card at a time.`,
+        objective: `Move all 52 cards onto the four foundation piles, each built up in one suit from Ace to King.`,
+        setup: [
+          `Shuffle one 52-card deck.`,
+          `Deal all the cards face up into eight columns, left to right. The first four columns get 7 cards each and the last four get 6 cards each (52 cards). Overlap each column so every card can be seen.`,
+          `Leave room above the columns for four free cells (each a temporary spot for ONE card) and four foundation piles.`
+        ],
+        rules: [
+          `On your turn you move exactly one card: the open (bottom) card of a column, or a card sitting in a free cell.`,
+          `A card may go onto a foundation, into an empty free cell, into an empty column, or onto the open card of a column if it is one rank lower AND the opposite colour (a red 6 on a black 7).`,
+          `A foundation starts with an Ace. Build it up in the same suit: Ace, 2, 3 … King.`,
+          `A card in a free cell can go back onto a column or a foundation whenever it fits.`,
+          `To move a run of cards, hop them one at a time, using free cells and empty columns as stepping stones.`,
+          `Keep going until all 52 cards are on the foundations or you have no legal move left.`
+        ],
+        win: `You win when all 52 cards are on the foundations. Nearly every deal can be won with careful planning.`,
+        special: [
+          `Each free cell holds only one card.`,
+          `An empty column accepts any card.`,
+          `You may never move more than one card at once.`,
+          `Because everything is visible, FreeCell rewards planning, not luck.`
+        ],
+        tips: [
+          `Plan several moves ahead before you touch a card. Moves are hard to undo.`,
+          `Free cells are your most precious resource. Try to keep at least one empty.`,
+          `Dig out the Aces and 2s buried under high cards early.`,
+          `Try to empty a column as soon as you sensibly can.`,
+          `Do not fill all four free cells with cards you cannot place soon.`
+        ]
+      },
+      {
+        id: 'pyramid', name: 'Pyramid Solitaire', category: 'solo', players: [1, 1], time: '10–15 min', difficulty: 'Medium', decks: '1', art: ['Q', '♥'],
+        keywords: 'patience thirteen pairs add to 13',
+        version: `Classic Pyramid with three trips through the stock (you may turn the waste pile over twice).`,
+        objective: `Clear every card from the pyramid by removing pairs of cards that add up to 13, and removing Kings on their own.`,
+        setup: [
+          `Shuffle one 52-card deck.`,
+          `Deal 28 cards face up into a pyramid of seven rows: 1 card at the top, 2 in the second row, then 3, 4, 5, 6 and 7 in the bottom row. Each card overlaps the two cards below it.`,
+          `Put the 24 cards that are left face down as the stock. Leave space beside it for the waste pile.`,
+          `Card values: Ace = 1, 2 to 10 = face value, Jack = 11, Queen = 12, King = 13. Suits do not matter.`
+        ],
+        rules: [
+          `A pyramid card is "open" only when no other card overlaps it. At the start, the whole bottom row is open.`,
+          `Remove two open cards together if their values add up to 13: Ace + Queen, 2 + Jack, 3 + 10, 4 + 9, 5 + 8, 6 + 7.`,
+          `A King is worth 13 by itself, so an open King is removed on its own.`,
+          `The top card of the waste pile can also be paired with an open pyramid card, or removed alone if it is a King.`,
+          `When you have no pair to remove, turn the top card of the stock face up onto the waste pile.`,
+          `Only the top card of the waste pile can be used. Cards beneath it are out of reach until it is gone.`,
+          `When the stock is empty, turn the waste pile over (do not shuffle) to make a new stock. You may do this twice, giving three trips through the stock in all.`,
+          `Keep playing until the pyramid is clear or you have no moves left.`
+        ],
+        win: `You win when all 28 pyramid cards are gone. It is hard to win. For a personal score, count the cards left in the pyramid when you finish (fewer is better).`,
+        special: [
+          `Kings are removed alone. Queens go with Aces, and Jacks go with 2s.`,
+          `A card cannot be used until both cards covering it have been removed.`,
+          `Two cards from the waste pile cannot be paired with each other.`
+        ],
+        tips: [
+          `Before you draw from the stock, scan the whole pyramid for every available pair.`,
+          `When you have a choice, make the pair that uncovers the most new cards.`,
+          `If two cards could pair with the same partner, think about which one you will need later.`,
+          `Keep track in your head of which values are already gone, so you know what to hope for.`
+        ]
+      },
+      {
+        id: 'golf', name: 'Golf Solitaire', category: 'solo', players: [1, 1], time: '5–10 min', difficulty: 'Easy', decks: '1', art: ['9', '♣'],
+        keywords: 'patience quick up or down',
+        version: `Standard Golf with no wrap-around: Ace is the lowest card and King the highest, and they are not neighbours.`,
+        objective: `Move all 35 cards out of the seven columns onto the waste pile.`,
+        setup: [
+          `Shuffle one 52-card deck.`,
+          `Deal 35 cards face up into seven columns of 5 cards each. Overlap each column so that only the bottom card of each column is completely visible.`,
+          `Put the 17 cards that are left face down as the stock. Turn the top stock card face up beside it to start the waste pile.`
+        ],
+        rules: [
+          `Only the bottom card of each column can be played.`,
+          `Move a column's bottom card onto the waste pile if its rank is exactly ONE HIGHER OR ONE LOWER than the top card of the waste pile. Suits do not matter. On a 7 you may play a 6 or an 8.`,
+          `The card you just played becomes the new top of the waste pile, so you can keep chaining cards one after another.`,
+          `If no column card fits, turn over the next stock card onto the waste pile.`,
+          `Keep going until the stock is used up and no column card fits.`,
+          `Count the cards left in the columns. That number is your score.`
+        ],
+        win: `Clear all seven columns for a perfect score of 0. Otherwise your score is the number of cards left (lower is better, like golf).`,
+        special: [
+          `No wrap-around: only a 2 can go with an Ace, and only a Queen can go with a King.`,
+          `You go through the stock only once.`
+        ],
+        tips: [
+          `Look for long chains before you commit to a card.`,
+          `Count how many cards of each rank are still in the columns, so you know which cards you will need.`,
+          `If you have a choice between two columns, choose the move that lets you play more cards next.`
+        ]
+      },
+      {
+        id: 'clock', name: 'Clock Solitaire', category: 'solo', players: [1, 1], time: '5 min', difficulty: 'Easy', decks: '1', art: ['J', '♦'],
+        keywords: 'patience luck children numbers clock face',
+        version: `Standard Clock Solitaire (a pure game of chance: there are no decisions to make).`,
+        objective: `Turn every card face up before the fourth King appears.`,
+        setup: [
+          `Shuffle one 52-card deck.`,
+          `Deal 13 piles of 4 cards each, all face down. Lay 12 of the piles in a circle like the numbers on a clock (12 at the top), and put the 13th pile in the middle. To deal, go round clockwise one card at a time, starting at 1 o'clock, through 12 o'clock and then the middle, and repeat that four times.`
+        ],
+        rules: [
+          `Turn over the top card of the middle pile.`,
+          `Its rank tells you where it belongs: Ace = 1 o'clock, 2 to 10 = that number, Jack = 11 o'clock, Queen = 12 o'clock, King = the middle.`,
+          `Tuck the card face up UNDER the pile at that position, at the bottom of the pile.`,
+          `Now turn over the TOP card of that same pile and place it in the same way.`,
+          `Keep going. Each card you turn over tells you which pile to take the next card from.`,
+          `A King goes under the middle pile. Then you take the top card of the middle pile and carry on.`,
+          `The game ends when you turn up the fourth King, because there is no face-down card left in the middle pile to continue with.`
+        ],
+        win: `If every card is face up when the fourth King appears, you win. That happens about once in every 13 games.`,
+        special: [
+          `There are no choices at all. The shuffle decides the result.`,
+          `Only the fourth King can end the game. Every other pile always has a face-down card ready when you need one.`
+        ],
+        tips: [
+          `This is a calm game for waiting out a long evening.`,
+          `It is a fun way for younger children to learn the numbers on a clock face.`,
+          `Play it with a friend: take a turn each, and guess whether you will win before you start.`
+        ]
+      },
+
+      // ---------------------------------------------------------------- TWO PLAYER
+      {
+        id: 'war', name: 'War', category: 'two', players: [2, 2], time: '10–30 min', difficulty: 'Easy', decks: '1', art: ['A', '♥'],
+        keywords: 'luck children simple battle',
+        version: `Classic War for two players. When two cards tie, each player puts down three cards face down and one face up (a "war").`,
+        objective: `Win all 52 cards by turning over higher cards than your opponent.`,
+        setup: [
+          `Take a standard 52-card deck (jokers out).`,
+          `Shuffle and deal every card face down, one at a time, so each player has a stack of 26 cards.`,
+          `Do not look at your cards. Sit facing each other with space in the middle.`
+        ],
+        rules: [
+          `Both players turn over their top card at the same moment and place it face up in the middle.`,
+          `The higher card wins. From highest to lowest: Ace, King, Queen, Jack, 10, 9, 8, 7, 6, 5, 4, 3, 2. Suits do not matter.`,
+          `The winner takes both cards and puts them face down at the BOTTOM of their stack. Shuffling the won cards first keeps the game from looping forever.`,
+          `If the two cards have the same rank, it is WAR. Each player puts three cards face down, then turns one more card face up.`,
+          `The higher of the new face-up cards wins every card on the table (ten cards in a first war). If those cards tie as well, have another war.`,
+          `If you run out of cards during a war, use your last card as your face-up card. If you cannot play a card at all, you lose.`,
+          `Keep playing until one player holds all 52 cards.`
+        ],
+        win: `Collect all 52 cards. If you need to stop early, the player with more cards wins.`,
+        special: [
+          `War: three cards face down and one face up. Wars can chain one after another.`,
+          `Aces are high in this game.`,
+          `There are no decisions in War, so luck decides the winner.`
+        ],
+        tips: [
+          `Always put won cards at the bottom of your stack, never on top.`,
+          `Shuffle your won cards before adding them if the game seems to go on forever.`,
+          `War is a great first game for young children. They practise comparing numbers.`,
+          `A full game can be long. Agree a time limit and count cards when it ends.`
+        ]
+      },
+      {
+        id: 'crazy-eights', name: 'Crazy Eights', category: 'two', players: [2, 7], time: '10–20 min', difficulty: 'Easy', decks: '1 (2 decks for 6–7 players)', art: ['8', '♠'],
+        keywords: 'matching suit rank wild eights uno',
+        version: `Standard Crazy Eights: if you cannot play, you draw until you can. It works the same way with two players as with more.`,
+        objective: `Be the first player to get rid of every card in your hand.`,
+        setup: [
+          `Use a standard 52-card deck (two decks mixed together for 6 or 7 players). Shuffle.`,
+          `Deal 7 cards to each player if there are two players, or 5 cards each if there are three or more.`,
+          `Put the rest face down in the middle as the stock. Turn the top card face up beside it to start the discard pile. If that card is an 8, put it back into the middle of the stock and turn up another.`
+        ],
+        rules: [
+          `The player to the dealer's left goes first, and play passes clockwise. With two players, the non-dealer starts.`,
+          `On your turn you must play one card onto the discard pile. It must match the top card by SUIT (spades, hearts, diamonds, clubs) or by RANK (the same number or letter).`,
+          `Eights are WILD. You may play an 8 on any card. When you do, say which suit you choose. The next player must then match that suit (or play another 8).`,
+          `If you cannot play, draw cards from the stock one at a time until you draw one you can play, then play it.`,
+          `If the stock runs out, keep the top discard, shuffle the rest and turn them over as a new stock. If there is no stock and you cannot play, you pass.`,
+          `The round ends the moment a player plays their last card.`
+        ],
+        win: `The first player to play all their cards wins the round.`,
+        special: [
+          `The 8 is the only special card.`,
+          `If you hold a playable card you must play. You may not draw instead.`,
+          `Optional scoring for several rounds: when someone goes out, each other player adds up their remaining cards (8 = 50 points, K, Q, J and 10 = 10 each, Ace = 1, other cards = face value). The first player to reach 100 loses. The lowest total wins.`
+        ],
+        tips: [
+          `Hold on to your 8s for when you are stuck rather than playing them early.`,
+          `When you play an 8, choose the suit you hold the most of.`,
+          `Notice which suits other players cannot follow. They may be about to draw.`,
+          `If you are playing with scoring, get rid of your high-value cards first.`
+        ]
+      },
+      {
+        id: 'gin-rummy', name: 'Gin Rummy', category: 'two', players: [2, 2], time: '20–30 min', difficulty: 'Hard', decks: '1', art: ['G', '♥'],
+        keywords: 'rummy knock melds deadwood two player',
+        version: `Standard two-player Gin Rummy with simple scoring (no extra game or box bonuses). Play until one player reaches 100 points.`,
+        objective: `Arrange your cards into sets and runs so that your leftover "deadwood" is low, then knock to end the hand (or go gin with no deadwood).`,
+        setup: [
+          `Use one 52-card deck. Card values: Ace = 1, 2 to 10 = face value, Jack, Queen and King = 10 each.`,
+          `The dealer deals 10 cards to each player, one at a time. Players look at their own hand only.`,
+          `Turn the next card face up to start the discard pile. The rest of the deck is the stock, face down.`
+        ],
+        rules: [
+          `MELDS: a set is three or four cards of the same rank (7♠ 7♥ 7♦). A run is three or more consecutive cards of the same suit (4♣ 5♣ 6♣). Aces are LOW only: A-2-3 is a run, but Q-K-A is not. A card can belong to only one meld.`,
+          `DEADWOOD: cards that are not in any meld. Add up their values to get your deadwood count.`,
+          `First turn: the non-dealer may take the face-up card (and then discards). If they pass, the dealer may take it. If both pass, the non-dealer begins by drawing from the stock.`,
+          `Every normal turn: draw one card (the top of the stock OR the top of the discard pile), then discard one card face up. You may not discard the card you have just taken from the discard pile.`,
+          `KNOCK: after drawing, if your deadwood will be 10 or less once you discard, you may knock. Discard your last card face down, then lay out your melds and show your deadwood.`,
+          `GIN: if all 10 cards are in melds after your discard (no deadwood), you go gin.`,
+          `After a knock (but not after gin), the other player lays out their melds and may "lay off" loose cards by adding them to the knocker's melds (a fourth 7 to a set, or the next card in a run). They then count what is left.`,
+          `SCORING: if the knocker's deadwood is lower than the other player's, the knocker scores the difference. If the other player's deadwood is lower or equal (an "undercut"), they score the difference PLUS a 25-point bonus. If you go gin, you score the other player's full deadwood plus 25 (no laying off allowed).`,
+          `If the stock is down to two cards and nobody has knocked, the hand is a draw. Nobody scores, and you shuffle and deal again.`,
+          `Players take turns to deal. Play more hands until one player reaches 100 points.`
+        ],
+        win: `The first player to reach 100 points wins the game.`,
+        special: [
+          `Aces are low only.`,
+          `You must discard when you knock.`,
+          `Undercut bonus: 25 points for the player who beats the knocker.`,
+          `No laying off after gin.`,
+          `You may never discard the card you just picked from the discard pile.`
+        ],
+        tips: [
+          `Keep cards that are close to forming a meld, like 6♥ 8♥ or two 9s.`,
+          `Discard high unmatched cards first (10, J, Q, K). They cost the most deadwood.`,
+          `Watch what your opponent picks up from the discard pile. It shows what they are building.`,
+          `Knock early when you are ahead, but be careful when your count is close to what your opponent might have.`
+        ]
+      },
+      {
+        id: 'speed', name: 'Speed', category: 'two', players: [2, 2], time: '5–10 min', difficulty: 'Medium', decks: '1', art: ['5', '♦'],
+        keywords: 'spit fast real time reflexes',
+        version: `A simple two-player Speed (called Spit in some families) with one deck. Both players play at the same time. Each player has a 5-card hand, a draw pile and a replacement pile. Suits never matter.`,
+        objective: `Get rid of all your cards (hand and draw pile) before your opponent does, by playing them onto two centre piles.`,
+        setup: [
+          `Take the jokers out and deal 26 cards to each player.`,
+          `Each player makes three groups: a hand of 5 cards, a replacement pile of 6 cards face down, and a draw pile of the other 15 cards face down.`,
+          `Sit facing each other with a gap in the middle for the two centre piles. Each player keeps their replacement pile on their own side.`
+        ],
+        rules: [
+          `Both players hold their 5-card hand. On "Go!", each player flips the top card of their own replacement pile face up into the gap. These two cards start the two centre piles.`,
+          `Now there are no turns. Both players play as fast as they can, one card at a time.`,
+          `You may play a card from your hand onto EITHER centre pile if its rank is exactly one higher or one lower than the card on top of that pile. Suits do not matter. Ranks go round the corner, so King, Ace and 2 are neighbours.`,
+          `After you play a card, immediately draw the top card of your draw pile so you have 5 cards again, for as long as you have draw-pile cards.`,
+          `If both players play on the same pile at the same moment, the card that landed first stays and the other player takes their card back.`,
+          `If neither player can play, both players say "Flip!" and each flips the next card from their replacement pile onto the matching centre pile.`,
+          `If both players are stuck and the replacement piles are empty, the game stops.`
+        ],
+        win: `The first player to play every card from their hand and draw pile wins. If the game stops with both players stuck, the player with fewer cards left (hand plus draw pile) wins.`,
+        special: [
+          `The game is played in real time, with no turns.`,
+          `Ranks wrap around: K, A and 2 are neighbours.`,
+          `Always keep your hand topped up to 5 cards.`,
+          `Your replacement pile is used only at the start and when both of you are stuck.`
+        ],
+        tips: [
+          `Look at BOTH centre piles, not only your hand.`,
+          `Plan chains, such as 5, 6, 7, and play them quickly one after another.`,
+          `Play fast, but do not wave your hands wildly. Younger players should be careful and gentle.`,
+          `Keep your hand tidy so you can see every card at a glance.`
+        ]
+      },
+      {
+        id: 'go-fish', name: 'Go Fish', category: 'two', players: [2, 6], time: '10–15 min', difficulty: 'Easy', decks: '1', art: ['4', '♣'],
+        keywords: 'children asking books sets kids',
+        version: `Classic Go Fish. A "book" is four cards of the same rank. With 2 or 3 players, deal 7 cards each. With 4 to 6 players, deal 5 cards each.`,
+        objective: `Collect more books (sets of four cards of the same rank) than any other player.`,
+        setup: [
+          `Use a standard 52-card deck. Shuffle it.`,
+          `Deal 7 cards each (2 or 3 players) or 5 cards each (4 to 6 players).`,
+          `Put the rest in the middle, face down, as the "pond".`
+        ],
+        rules: [
+          `The player to the dealer's left goes first. Play passes clockwise.`,
+          `On your turn, ask one other player for a rank you hold. For example, "Maya, do you have any sevens?" You must hold at least one card of the rank you ask for.`,
+          `If that player has cards of that rank, they must give you ALL of them. You then take another turn.`,
+          `If they have none, they say "Go fish!" and you draw the top card of the pond. If it is the rank you asked for, show it and take another turn. Otherwise your turn ends.`,
+          `Whenever you hold all four cards of one rank, lay them face up in front of you as a book.`,
+          `If you run out of cards, draw five cards from the pond (or as many as are left) when your turn comes. If the pond is empty, you are out and just watch.`,
+          `The game ends when all 13 books have been made.`
+        ],
+        win: `The player with the most books when all 13 are collected wins. If there is a tie, share the win.`,
+        special: [
+          `You must ask a particular player for a particular rank.`,
+          `Players must answer honestly.`,
+          `Once the pond is empty, you can only ask other players.`,
+          `A book is always four cards, never three.`
+        ],
+        tips: [
+          `Remember what other players ask for. It tells you which ranks they hold.`,
+          `Ask for ranks you already hold two or three of, so you can finish a book sooner.`,
+          `Hold your cards close so nobody can read your hand.`,
+          `With very young children, let them play with their cards face up to help them learn.`
+        ]
+      },
+      {
+        id: 'slapjack', name: 'Slapjack', category: 'two', players: [2, 8], time: '5–10 min', difficulty: 'Easy', decks: '1', art: ['J', '♠'],
+        keywords: 'slap fast reflexes children jacks',
+        version: `Standard Slapjack. Players take turns flipping cards and race to slap every Jack.`,
+        objective: `Win every card in the deck by being the fastest to slap the Jacks.`,
+        setup: [
+          `Use a standard 52-card deck. Shuffle it.`,
+          `Deal all the cards face down, one at a time, as evenly as possible. Every player keeps their cards in a neat face-down stack. Do not look at them.`,
+          `Sit around a table with space for a pile in the middle.`
+        ],
+        rules: [
+          `Going clockwise, each player in turn takes the top card of their own stack and flips it face up onto the centre pile, turning it AWAY from themselves so everyone sees it at the same time.`,
+          `When a Jack lands on the pile, everyone races to slap it. The first player to put a hand on the Jack wins the whole centre pile.`,
+          `If two hands land together, the hand that is lowest on the pile (touching the Jack) wins.`,
+          `The winner adds the pile to the bottom of their stack and starts the next turn.`,
+          `If you slap a card that is NOT a Jack, you must give your top card to the player whose card you slapped.`,
+          `If you run out of cards, you stay in the game until the next Jack appears. If you win the pile by slapping, you are back in. If you miss it, you are out.`
+        ],
+        win: `Collect every card in the deck. The last player with cards wins.`,
+        special: [
+          `Only Jacks are slapped in this version.`,
+          `A wrong slap costs you your top card.`,
+          `A player with no cards can come back only by slapping a Jack.`
+        ],
+        tips: [
+          `Keep a hand hovering just above the pile, ready to slap.`,
+          `Flip your card quickly and always away from yourself.`,
+          `Do not slap too early. Wait until you can really see the Jack.`,
+          `Play gently. Slap flat-handed, not with a fist, especially with young children.`
+        ]
+      },
+      {
+        id: 'old-maid', name: 'Old Maid', category: 'two', players: [2, 8], time: '10 min', difficulty: 'Easy', decks: '1', art: ['Q', '♣'],
+        keywords: 'pairs children matching odd queen',
+        version: `Classic Old Maid with a 51-card deck: remove one Queen, and pair cards by rank (any two cards of the same number or letter).`,
+        objective: `Get rid of all your cards in pairs, and do not be left holding the odd Queen (the "Old Maid").`,
+        setup: [
+          `Take a standard 52-card deck and remove ONE Queen (any Queen). The three Queens that remain mean one of them will have no partner. That is the Old Maid.`,
+          `Shuffle and deal all the cards face down, one at a time. Some players may get one more card than others. That is fine.`,
+          `Everyone looks at their hand and puts down every PAIR they have, face up on the table: two cards of the same rank, such as two 7s or two Kings.`
+        ],
+        rules: [
+          `The player to the dealer's left goes first. They fan out their cards face down and offer them to the player on THEIR left.`,
+          `That player takes one card without seeing which it is. If it makes a pair with a card in their hand, they put the pair down in front of them.`,
+          `They then shuffle their own hand and offer it to the next player on their left, who takes a card in the same way.`,
+          `Keep passing round the circle. When a player runs out of cards, they are safe and out of the game.`,
+          `Eventually everything is paired except the Old Maid. The player left holding that last Queen loses.`
+        ],
+        win: `Everyone except the player stuck with the Old Maid wins.`,
+        special: [
+          `Pairs are made by rank, not suit.`,
+          `If you hold three of a rank, you can put down two of them and keep the third.`,
+          `There is no penalty other than being the loser at the end.`
+        ],
+        tips: [
+          `Shuffle your hand before you offer it, so the player picking cannot guess which card is which.`,
+          `Try to keep a straight face, whether you hold the Old Maid or not.`,
+          `If you hold the Queen, try to make it sit in a different place each time you offer your cards.`
+        ]
+      },
+
+      // ---------------------------------------------------------------- FAMILY & GROUP
+      {
+        id: 'rummy', name: 'Rummy', category: 'family', players: [2, 6], time: '15–30 min', difficulty: 'Medium', decks: '1', art: ['R', '♠'],
+        keywords: 'melds sets runs lay off straight rummy basic',
+        version: `Basic ("straight") Rummy. You may take only the top card of the discard pile. Aces count LOW (A-2-3) or HIGH (Q-K-A), but a run cannot go round the corner (K-A-2).`,
+        objective: `Be the first to get rid of all your cards by making sets and runs and laying them on the table.`,
+        setup: [
+          `Use one 52-card deck. Shuffle it.`,
+          `Deal 10 cards each for 2 players, 7 cards each for 3 or 4 players, or 6 cards each for 5 or 6 players.`,
+          `Put the rest face down as the stock. Turn the top card face up beside it to start the discard pile.`
+        ],
+        rules: [
+          `A SET is three or four cards of the same rank (three 9s). A RUN is three or more cards in order in the same suit (5♥ 6♥ 7♥).`,
+          `The player to the dealer's left goes first. Then play passes clockwise.`,
+          `Each turn has three parts. First you DRAW: take the top card of the stock or the top card of the discard pile.`,
+          `Then you may MELD: lay down sets or runs from your hand, face up on the table. You may also LAY OFF: add a card from your hand to any meld on the table, yours or another player's (a fourth 9 to a set of 9s, or the next card to a run).`,
+          `Then you DISCARD one card face up on the discard pile. This ends your turn.`,
+          `If the stock runs out, shuffle the discard pile (keep the top card showing) and turn it over as a new stock.`,
+          `You go out when you have no cards left, by melding or laying off your last cards. You do not need a final discard.`,
+          `When someone goes out, every other player adds up the cards left in their hand: face cards = 10, Ace = 1, other cards = face value. The player who went out scores the total of all those hands.`
+        ],
+        win: `Win a hand by going out first. To play a full game, the first player to reach 100 points wins.`,
+        special: [
+          `Only the top card of the discard pile can be taken.`,
+          `Aces are low or high, but never both in one run (no K-A-2).`,
+          `You may lay off onto other players' melds as well as your own.`,
+          `Leftover cards are counted against you, so go out quickly.`
+        ],
+        tips: [
+          `Keep pairs and near-runs (7♠ 9♠) together. They are your next melds.`,
+          `Watch the discard pile. If an opponent keeps taking one suit, they are building a run.`,
+          `Lay off cards onto other players' melds as often as you can to empty your hand.`,
+          `Do not hold high cards for too long. They cost you more if someone goes out.`
+        ]
+      },
+      {
+        id: 'spoons', name: 'Spoons', category: 'family', players: [3, 8], time: '10 min', difficulty: 'Easy', decks: '1', art: ['4', '♥'],
+        keywords: 'four of a kind passing grab spoon fast noisy',
+        version: `Classic Spoons with cards passed round the circle at the same time and ONE FEWER SPOON than players. The player left without a spoon is out for the rest of the game.`,
+        objective: `Collect four cards of the same rank and grab a spoon, while avoiding being the player left without one.`,
+        setup: [
+          `Players sit in a circle around a table. Put spoons in the middle where everyone can reach them: one fewer than the number of players (4 players, 3 spoons).`,
+          `Shuffle one 52-card deck. The dealer deals 4 cards to each player.`,
+          `The remaining cards form the draw pile, in front of the dealer.`
+        ],
+        rules: [
+          `Everyone plays at the same time. There are no turns once the passing begins.`,
+          `The dealer takes the top card of the draw pile, chooses a card they do not want, and passes it face down to the player on their left.`,
+          `Each player, as soon as they receive a card, adds it to their hand, picks one unwanted card and passes it face down to the player on their left.`,
+          `The player on the dealer's right puts the cards they pass on a discard pile. When the draw pile is empty, the dealer turns the discard pile over and carries on drawing from it.`,
+          `Your goal is four cards of the same rank (for example four 9s). When you have them, grab a spoon.`,
+          `The moment one player takes a spoon, everyone else may grab one too. Everyone stops passing.`,
+          `The player who is left without a spoon is out. Remove one spoon, shuffle, deal again and repeat. The last player left wins.`,
+          `A spoon may only be taken early by a player holding four of a kind. A player who grabs a spoon without them, before anyone else has taken one, must put it back and is out of the game at once. Remove one spoon and play the round again.`
+        ],
+        win: `The last player still in the game wins.`,
+        special: [
+          `Always one fewer spoon than players.`,
+          `Pass cards face down.`,
+          `A false grab means you are out.`,
+          `Players should not talk about the cards they hold.`
+        ],
+        tips: [
+          `Pass a card quickly. A slow player makes everyone else wait.`,
+          `Keep your eyes on the other players. If someone suddenly goes quiet or still, they may have four of a kind.`,
+          `When somebody grabs a spoon, dive for one at once. You only need to be quicker than one person.`,
+          `Play with soft plastic or wooden spoons, and make sure everyone has room to reach the middle.`
+        ]
+      },
+      {
+        id: 'cheat', name: 'Cheat / BS', category: 'family', players: [3, 8], time: '15–30 min', difficulty: 'Easy', decks: '1 (2 decks for 7–8 players)', art: ['K', '♦'],
+        keywords: 'bluff lie liar call bs i doubt it bluffing',
+        version: `Standard Cheat (also called BS or "I Doubt It"). Ranks are called in order starting with Aces. You may play one to four cards each turn.`,
+        objective: `Be the first player to get rid of all your cards, by playing them face down, telling the truth or bluffing.`,
+        setup: [
+          `Use one 52-card deck (two decks for 7 or 8 players). Shuffle it.`,
+          `Deal all the cards face down, one at a time. Some players may have one more card than others.`,
+          `Leave space in the middle for a face-down pile.`
+        ],
+        rules: [
+          `The player to the dealer's left starts. They place 1 to 4 cards face down in the middle and say what they are: "Two Aces".`,
+          `The next player must then play cards of the NEXT rank, 2s. The one after plays 3s, then 4s, and so on up to Kings, and then back to Aces again.`,
+          `You can play any cards you like, even if they are not the rank you say. You only have to say the rank and how many cards you are playing. So you can tell the truth or lie.`,
+          `Before the next player plays, anyone may call "BS!" (or "Cheat!") if they think you lied.`,
+          `Turn over the cards that were just played. If they were ALL the rank that was called, the player who called "BS" picks up the whole pile. If ANY of them was a different rank, the player who played them picks up the whole pile.`,
+          `After a challenge, the next player on the left of the one who played the challenged cards plays the next rank in order.`,
+          `If nobody calls BS, the next player on the left carries on with the next rank.`,
+          `When a player plays their last cards, everyone still has the chance to call BS on them. The player is only the winner if the cards were true or nobody calls.`
+        ],
+        win: `The first player to get rid of all their cards, with their last play surviving a challenge, wins.`,
+        special: [
+          `You must always play at least one card, and at most four.`,
+          `You may not look through the pile.`,
+          `BS must be called before the next player plays a card.`,
+          `You cannot call BS on yourself.`
+        ],
+        tips: [
+          `Count the cards. If someone says "four 7s" and you hold two 7s, they are lying.`,
+          `Do not lie too often. A good bluffer tells the truth most of the time.`,
+          `Watch for players who hesitate or look away. They may be bluffing.`,
+          `If you have to play a rank you do not have, play just one card. A small lie is harder to spot.`
+        ]
+      },
+      {
+        id: 'president', name: 'President', category: 'family', players: [3, 7], time: '15–30 min', difficulty: 'Medium', decks: '1 (2 decks for 7 players)', art: ['2', '♠'],
+        aka: 'Also called Scum, Capitalism or Daifugō (Japan)',
+        keywords: 'asshole scum capitalism daifugo climbing shedding ranks president',
+        version: `Standard President with the 2 as the highest card. The player who comes last is called the Peasant (the traditional name is "Scum"). Between rounds, the top and bottom players swap cards.`,
+        objective: `Get rid of all your cards before the other players, to become the President for the next round.`,
+        setup: [
+          `Use one 52-card deck (two decks for 7 players). Shuffle it.`,
+          `Deal all the cards face down, one at a time. Some players may get one more card. That is fine.`,
+          `Card order, from LOWEST to HIGHEST: 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K, A, 2. Suits do not matter.`
+        ],
+        rules: [
+          `In the first round, the player to the dealer's left leads. After that, the President leads each round.`,
+          `The leader plays a single card, or a set of 2, 3 or 4 cards of the same rank, face up in the middle.`,
+          `Each player in turn must either play the SAME NUMBER of cards, of a HIGHER rank, or pass. Two cards must be beaten by two higher cards of one rank, and so on.`,
+          `If you pass, you may still play on your next turn in the same trick.`,
+          `The trick ends when everyone else passes. The player who played the highest cards takes the pile out of play and leads a new trick.`,
+          `When you play your last card, you are out. The first player out is the President, the second is the Vice-President, and so on. The last player holding cards is the Peasant.`,
+          `NEXT ROUND: the Peasant deals. Before play starts, the Peasant gives their best card(s) to the President, and the President gives back any card(s) they choose. With 5 or more players the Peasant and President swap 2 cards, and the Vice-Peasant and Vice-President swap 1 card. With 3 or 4 players, only the Peasant and President swap, and they swap 1 card.`,
+          `Play as many rounds as you like.`
+        ],
+        win: `Be the first player out of cards in a round. That makes you the President, who has the best seat and the best cards in the next round. There is no final winner unless you agree to a number of rounds.`,
+        special: [
+          `The 2 is the highest card.`,
+          `Sets must be beaten by sets of the same size.`,
+          `Passing does not take you out of the trick.`,
+          `If the player who played the last cards of a trick goes out, the next player still in the game leads.`,
+          `Titles carry over to the next round with the card swap.`
+        ],
+        tips: [
+          `Get rid of your low singles early. They are hard to play later.`,
+          `Save your 2s and Aces for tricks you must win.`,
+          `Look for pairs and triples in your hand, since they let you play more cards at once.`,
+          `Watch which ranks have been played. If all four 10s are gone, your Jack becomes safer.`
+        ]
+      },
+      {
+        id: 'hearts', name: 'Hearts', category: 'family', players: [4, 4], time: '30 min', difficulty: 'Medium', decks: '1', art: ['Q', '♠'],
+        keywords: 'tricks avoid points shoot the moon queen of spades',
+        version: `Standard four-player Hearts with a three-card pass, 100 points to end the game, and "shooting the moon" scored so that the shooter gets 0 and everyone else gets 26.`,
+        objective: `Finish with the FEWEST points. Avoid taking hearts and the Queen of Spades.`,
+        setup: [
+          `Use one 52-card deck (jokers out). Cards rank from high to low: A, K, Q, J, 10 … 2.`,
+          `The dealer deals 13 cards to each of the four players.`,
+          `Pass three cards face down: on the 1st hand pass left, on the 2nd pass right, on the 3rd pass across, and on the 4th hand do not pass. Repeat this cycle.`
+        ],
+        rules: [
+          `The player holding the 2♣ plays it to start the first trick.`,
+          `Each player in turn must play a card of the same suit as the one led (follow suit). If you have none, you may play any card.`,
+          `The highest card of the led suit wins the trick. The winner collects the four cards and leads the next trick.`,
+          `On the first trick, you may not play a heart or the Queen of Spades, even if you have no clubs.`,
+          `You may not lead a heart until a heart has been played in an earlier trick ("hearts are broken"), unless you have nothing but hearts.`,
+          `Scoring each hand: every heart you collect counts 1 point and the Queen of Spades counts 13 points. All the other cards count 0. A hand always adds up to 26 points.`,
+          `Shooting the moon: if one player collects ALL 13 hearts AND the Queen of Spades, that player scores 0 and every other player scores 26.`,
+          `Play hand after hand. The game ends when someone reaches 100 points or more. The player with the lowest score wins.`
+        ],
+        win: `When the game ends, the player with the lowest total score wins.`,
+        special: [
+          `Hearts break only when a heart is played. Playing the Queen of Spades does not break hearts.`,
+          `No points may be played on the first trick.`,
+          `The pass cycle repeats every four hands.`,
+          `Your goal is to NOT win the tricks that contain points.`
+        ],
+        tips: [
+          `Pass away your highest cards, especially the Ace, King and Queen of spades, which could catch the Queen.`,
+          `Keep low cards in every suit so you can safely avoid winning tricks.`,
+          `Watch for the Queen of Spades. When someone leads a low spade, you may be able to play it safely.`,
+          `Try to get rid of an entire suit early. Then you can throw away dangerous cards on other suits.`
+        ]
+      },
+      {
+        id: 'sevens', name: 'Sevens (Fan Tan)', category: 'family', players: [3, 8], time: '15 min', difficulty: 'Easy', decks: '1', art: ['7', '♦'],
+        aka: 'Also called Fan Tan or Parliament',
+        keywords: 'sevens fan tan layout build out from seven',
+        version: `Sevens as a simple race with no tokens: you must play if you can, and you pass only when you cannot.`,
+        objective: `Be the first player to play all your cards onto the layout.`,
+        setup: [
+          `Use one 52-card deck. Shuffle it.`,
+          `Deal all the cards face down so that every player has the same number or one more than another.`,
+          `Leave space in the middle for four rows, one for each suit.`
+        ],
+        rules: [
+          `The player holding the 7♦ starts by placing it in the middle.`,
+          `The layout grows out from the sevens. Each suit forms a row that starts at its 7, going down towards the Ace on one side and up towards the King on the other.`,
+          `On your turn you must play one card if you can. You may play: a 7 of a suit that is not yet started, or the card next to one already on the table in the same suit (an 8♦ or a 6♦ next to the 7♦).`,
+          `If you cannot play any card, you say "pass" and play moves to the next player on your left.`,
+          `You may NOT pass if you have a card you could play.`,
+          `The first player to play their last card wins.`
+        ],
+        win: `The first player to play all their cards wins the round.`,
+        special: [
+          `A suit can be started only with its 7.`,
+          `Rows run from Ace to King. There is no wrap-around from King to Ace.`,
+          `You must play whenever you can.`
+        ],
+        tips: [
+          `Hold back your cards that others need, like a 6 or 8 that sits next to a 7 you already played.`,
+          `Think about which suits you can block. If you hold the 7 of a suit and others need it, wait.`,
+          `Try to keep a mix of low and high cards so you always have a possible play.`
+        ]
+      },
+      {
+        id: 'thirty-one', name: 'Thirty-One', category: 'family', players: [2, 9], time: '10–15 min', difficulty: 'Easy', decks: '1', art: ['A', '♣'],
+        aka: 'Also called Scat or Blitz',
+        keywords: 'scat blitz knock lives three cards best suit',
+        version: `Thirty-One (Scat) with three lives for each player and a knock. A hand's score is the total of its best single suit. Three of a kind has no special value.`,
+        objective: `Hold cards that total as close to 31 as you can in one suit, and be the last player with any lives left.`,
+        setup: [
+          `Use one 52-card deck. Shuffle it.`,
+          `Give each player 3 lives. Use coins, matchsticks or tally marks on paper.`,
+          `Deal 3 cards face down to each player. Put the rest face down as the stock, and turn the top card face up beside it to start the discard pile.`,
+          `Card values: Ace = 11, King, Queen, Jack and 10 = 10 each, other cards = their number.`
+        ],
+        rules: [
+          `Your SCORE is the total of the cards in your best single suit. Only one suit counts. For example, K♠ 7♠ 4♥ = 17.`,
+          `The player to the dealer's left goes first. On your turn, take either the top card of the stock or the top card of the discard pile, then discard one card face up. You always keep exactly three cards.`,
+          `Instead of drawing, you may KNOCK by tapping the table and saying "knock". Every other player then gets one more turn. The knocker keeps their hand and does not play again that round.`,
+          `If you ever have exactly 31 (an Ace and two ten-value cards of the same suit), show your hand immediately. The round ends and every other player loses one life. The same applies if you are dealt 31.`,
+          `After a knock (and everyone's last turn), everyone shows their cards. The player with the LOWEST score loses one life. If several players tie for lowest, they each lose one life.`,
+          `Shuffle and deal a new round. The deal passes to the left.`,
+          `A player with no lives left is out. The last player left wins.`
+        ],
+        win: `The last player with any lives left wins.`,
+        special: [
+          `Only your best suit counts. Cards in other suits are worth nothing to you.`,
+          `A knock cannot be taken back.`,
+          `Ace is worth 11, not 1.`
+        ],
+        tips: [
+          `Pick a suit early and build on it. Switching suits wastes turns.`,
+          `Aces are very valuable, so hold on to them.`,
+          `Do not knock too early. Check what the discard pile shows about the other players' hands.`,
+          `Watch what other players pick from the discard pile. It shows their best suit.`
+        ]
+      },
+      {
+        id: 'ratscrew', name: 'Egyptian Ratscrew', category: 'family', players: [2, 8], time: '10–20 min', difficulty: 'Medium', decks: '1', art: ['J', '♥'],
+        aka: 'Also called Egyptian War',
+        keywords: 'slap face card challenge doubles sandwich fast',
+        version: `Standard Egyptian Ratscrew with two slap rules only: doubles and sandwiches. Other slap rules found in some families (like marriages, or cards that add to ten) are NOT used here.`,
+        objective: `Win all the cards in the deck by winning the pile at the right moment.`,
+        setup: [
+          `Use one 52-card deck. Shuffle it.`,
+          `Deal all the cards face down, one at a time, as evenly as possible. Each player keeps their cards in a face-down stack and does not look at them.`,
+          `Leave space in the middle for the pile.`
+        ],
+        rules: [
+          `The player to the dealer's left plays first. Going clockwise, each player puts their top card face up on the centre pile, turning it away from themselves.`,
+          `If the card is a number card (2 to 10), play simply passes to the next player.`,
+          `If the card is a face card or Ace, the next player must answer it with a challenge: Jack = 1 chance, Queen = 2 chances, King = 3 chances, Ace = 4 chances. They play that many cards, one at a time, hoping to turn up a face card or Ace.`,
+          `If they turn up a face card or Ace within their chances, the challenge passes on to the next player, with the chances that the new card gives.`,
+          `If they use up all their chances without turning up a face card or Ace, the player who played the last face card or Ace takes the whole pile and adds it to the bottom of their stack. That player then starts the next round.`,
+          `SLAPPING: at any time, any player may slap the centre pile with a hand when there is a DOUBLE (two cards of the same rank one after the other, like 7 then 7) or a SANDWICH (the same rank with one card between, like 7, 4, 7). The first hand down wins the pile.`,
+          `A slap when there is no double or sandwich is a mistake. The player must put their top card at the bottom of the centre pile.`,
+          `A player who has no cards left is out, unless they win the pile with a slap before their next turn comes round.`
+        ],
+        win: `Win all 52 cards. The last player with cards left wins.`,
+        special: [
+          `Face-card chances: Jack 1, Queen 2, King 3, Ace 4.`,
+          `Only doubles and sandwiches can be slapped in this version.`,
+          `Slapping applies even during a face-card challenge.`,
+          `The bottom-of-the-pile penalty for a bad slap is one card.`
+        ],
+        tips: [
+          `Keep a hand hovering near the pile at all times.`,
+          `Play your cards at an even pace so you do not give away what is coming.`,
+          `Slap with a flat hand and be gentle. Keep it friendly, especially with children.`,
+          `Watch the cards carefully. Many slaps happen during a challenge when everyone is focused on the face cards.`
+        ]
+      },
+
+      // ---------------------------------------------------------------- LARGE GROUP
+      {
+        id: 'donkey', name: 'Donkey', category: 'large', players: [4, 13], time: '10–20 min', difficulty: 'Easy', decks: '1', art: ['D', '♦'],
+        keywords: 'pass cards four of a kind nose letters spoons without spoons',
+        version: `Donkey as played with no spoons: pass cards at the same time, and when someone gets four of a kind everyone touches their nose. The slowest player earns a letter from the word D-O-N-K-E-Y.`,
+        objective: `Collect four cards of one rank, then touch your nose, and avoid being the player who spells D-O-N-K-E-Y.`,
+        setup: [
+          `Count the players. Take that many ranks from a deck, four cards of each. With 5 players, use A, K, Q, J and 10: that is 20 cards. Put the other cards away.`,
+          `Shuffle the cards and deal 4 to each player.`,
+          `Players sit in a circle and keep a score sheet with a column for each player.`
+        ],
+        rules: [
+          `The aim is to collect four cards of the same rank, for example four Kings.`,
+          `When the dealer calls "Pass!", every player chooses one card they do not want and slides it face down to the player on their left, at the same time. Everyone then picks up the card that was passed to them.`,
+          `Keep passing round after round, as fast as you can.`,
+          `When you hold four of a kind, quietly and calmly put one finger on your nose. Do not speak.`,
+          `As soon as a player notices someone touching their nose, they do the same. The last player to notice and touch their nose is the "loser" of the round.`,
+          `The loser earns the next letter from D-O-N-K-E-Y. The first time they get a D, the second time an O, and so on.`,
+          `Shuffle, deal again and play another round. Anyone who has spelled the whole word D-O-N-K-E-Y is the Donkey and the game ends.`
+        ],
+        win: `The player who completes D-O-N-K-E-Y loses and is the Donkey. Everybody else wins.`,
+        special: [
+          `Pass at exactly the same time, so no one has an unfair advantage.`,
+          `Pass face down.`,
+          `The player who first gets four of a kind must stay quiet and put their finger on their nose, not announce it.`
+        ],
+        tips: [
+          `Keep passing at the same steady speed, even when you are close to four of a kind.`,
+          `Watch the whole circle. The nose is easy to miss if you only watch your own cards.`,
+          `Pick a rank early and stick with it. Changing too often costs you passes.`,
+          `Make sure everyone understands the pass signal before you start.`
+        ]
+      },
+      {
+        id: 'mau-mau', name: 'Mau-Mau', category: 'large', players: [2, 8], time: '10–20 min', difficulty: 'Easy', decks: '1 (2 decks for 6+ players)', art: ['7', '♣'],
+        keywords: 'uno german matching suit rank wild jack seven eight',
+        version: `German-style Mau-Mau with a standard deck: 7 = draw two, 8 = skip, Jack = wild. Say "Mau" when you have one card left and "Mau-Mau" when you play your last.`,
+        objective: `Be the first player to get rid of all the cards in your hand.`,
+        setup: [
+          `Use one 52-card deck (two decks mixed for 6 or more players). Shuffle it.`,
+          `Deal 5 cards to each player.`,
+          `Put the rest face down as the stock. Turn the top card face up to begin the discard pile. If it is a 7, an 8 or a Jack, put it back into the middle of the stock and turn up another.`
+        ],
+        rules: [
+          `The player to the dealer's left goes first. Play goes clockwise.`,
+          `On your turn, play one card that matches the top discard by suit or by rank.`,
+          `If you cannot play, draw one card. If you can play it, you may; otherwise your turn ends.`,
+          `The 7: the next player must pick up 2 cards, unless they play a 7 of their own. Then the next player picks up 4, and so on. The pick-ups add up.`,
+          `The 8: the next player misses their turn.`,
+          `The Jack is wild. You can play it on any card, and you choose the suit the next player must follow.`,
+          `When you are down to ONE card, you must say "Mau" before the next player takes their turn. If you forget and someone points it out, you must draw 2 cards.`,
+          `When you play your last card, say "Mau-Mau" and you win.`,
+          `If the stock runs out, keep the top discard, shuffle the others and turn them over to form a new stock.`
+        ],
+        win: `The first player to play all their cards, saying "Mau-Mau" on the last one, wins.`,
+        special: [
+          `7 = draw two (they stack). 8 = skip. Jack = wild.`,
+          `Say "Mau" with one card left, or draw 2.`,
+          `If you have no playable card, you draw just one.`,
+          `A stacked 7 pick-up is taken all at once by the first player who cannot play a 7.`
+        ],
+        tips: [
+          `Save a Jack for the end when you need to match a tricky suit.`,
+          `Do not play your 7s too early. They are also what protects you from a pick-up.`,
+          `Count how many cards of the current suit have been played to guess what others hold.`,
+          `If you know Switch, note the different special cards: they are two different games and should not be mixed.`
+        ]
+      },
+      {
+        id: 'snap', name: 'Snap', category: 'large', players: [2, 8], time: '5–15 min', difficulty: 'Easy', decks: '1', art: ['S', '♠'],
+        keywords: 'matching fast children shout snap reflexes',
+        version: `Classic Snap: every player has their own face-up pile, and the first to shout "Snap!" when two top cards match wins both piles.`,
+        objective: `Win all the cards by being the first to shout "Snap!" when two top cards have the same rank.`,
+        setup: [
+          `Use one 52-card deck. Shuffle it.`,
+          `Deal all the cards face down, one at a time, as evenly as you can. Put aside any left-over cards.`,
+          `Each player keeps their cards in a stack, face down, in front of them. Leave space for a face-up pile next to each stack.`
+        ],
+        rules: [
+          `Going clockwise, each player in turn flips their top card face up onto their own face-up pile, turning it away from themselves so everyone sees it at the same time.`,
+          `Whenever the top cards of two players' face-up piles have the SAME RANK (for example two 9s), the first player to shout "Snap!" wins both piles.`,
+          `The winner turns the won cards over and adds them to the bottom of their own stack.`,
+          `If a player calls "Snap!" when the cards do not match, they miss their next turn.`,
+          `If you have no cards left in your stack and your face-up pile is empty, you are out.`,
+          `Keep playing until one player holds every card.`
+        ],
+        win: `Win all the cards. The last player holding cards wins.`,
+        special: [
+          `Matches are by rank only (suits do not matter).`,
+          `A wrong "Snap!" loses your next turn.`,
+          `If two players shout at the same moment, the one who was clearly first wins. If it is truly a tie, each keeps their own cards and play continues.`
+        ],
+        tips: [
+          `Watch every face-up pile, not just your own.`,
+          `Flip your cards smoothly and without delay so no one can say you were slow.`,
+          `Do not shout early. Wait until you are sure of the match.`,
+          `A great game for a big group of children.`
+        ]
+      },
+      {
+        id: 'switch', name: 'Switch', category: 'large', players: [2, 8], time: '10–20 min', difficulty: 'Easy', decks: '1 (2 decks for 6+ players)', art: ['A', '♦'],
+        aka: 'Also called Black Jack (UK)',
+        keywords: 'uno matching black jack pick up wild ace',
+        version: `UK-style Switch: Aces are wild, 2s make the next player pick up cards, black Jacks pick up five, red Jacks cancel them, and 8s skip a turn.`,
+        objective: `Be the first player to get rid of all your cards.`,
+        setup: [
+          `Use one 52-card deck (two decks mixed for 6 or more players). Shuffle it.`,
+          `Deal 7 cards to each player if there are 2 to 4 players, or 5 cards each if there are 5 or more.`,
+          `Put the rest face down as the stock. Turn the top card face up to start the discard pile. If it is a 2, an 8, an Ace or a Jack, put it back in the middle of the stock and turn up another.`
+        ],
+        rules: [
+          `The player to the dealer's left goes first. Play goes clockwise.`,
+          `On your turn, play one card that matches the top discard by suit or by rank. If you cannot, draw one card. If you can play it, you may. Otherwise your turn ends.`,
+          `ACE: wild. Play it on any card and choose the suit the next player must follow.`,
+          `2: the next player must pick up 2 cards, unless they play another 2. Then the next player must pick up 4, and so on. The pick-ups add up.`,
+          `BLACK JACK (♠ or ♣): the next player must pick up 5 cards, unless they play a black Jack of their own (then the next player picks up 10) or a RED Jack (♥ or ♦), which cancels the pick-up completely.`,
+          `8: the next player misses their turn.`,
+          `A red Jack can also be played as a normal card by matching a suit or a Jack.`,
+          `When you are down to ONE card, say "Last card!" before the next player starts their turn. If you forget and someone points it out, you must draw 2 cards.`,
+          `If the stock runs out, keep the top discard, shuffle the rest and turn them over as the new stock.`
+        ],
+        win: `The first player to play all their cards wins.`,
+        special: [
+          `Ace = wild. 2 = pick up two. Black Jack = pick up five. Red Jack = cancel. 8 = skip.`,
+          `Pick-up penalties stack and are taken all at once.`,
+          `A red Jack cancels only an active black-Jack pick-up.`,
+          `Say "Last card!" with one card left.`
+        ],
+        tips: [
+          `Hold on to a red Jack. It is your protection against a black Jack.`,
+          `Use Aces to change to the suit in which you hold the most cards.`,
+          `Do not play a 2 or a black Jack at the wrong moment. It can make the pick-up land on you.`,
+          `If you know Mau-Mau, remember the special cards are different, so do not mix the rules.`
+        ]
+      }
+    ];
+
+    // ---------- helpers ----------
+
+    function cgEsc(v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function cgNorm(s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+    function cgCategory(key) { return CARD_CATEGORIES.find(c => c.key === key) || CARD_CATEGORIES[0]; }
+    function cgPlayersText(g) { return g.players[0] === g.players[1] ? (g.players[0] === 1 ? '1 player' : g.players[0] + ' players') : g.players[0] + '–' + g.players[1] + ' players'; }
+    function cgIsRed(suit) { return suit === '♥' || suit === '♦'; }
+    function cgDifficultyDots(d) { return d === 'Easy' ? 1 : d === 'Medium' ? 2 : 3; }
+    function cgDifficultyClass(d) { return d === 'Easy' ? 'text-emerald-400' : d === 'Medium' ? 'text-amber-300' : 'text-red-400'; }
+    function cgFindGame(id) { return CARD_GAMES.find(g => g.id === id) || null; }
+
+    const cgSearchCache = {};
+    function cgSearchText(g) {
+      if (!cgSearchCache[g.id]) {
+        cgSearchCache[g.id] = cgNorm([g.name, g.aka, g.keywords, cgCategory(g.category).label, g.version, g.objective,
+          g.setup.join(' '), g.rules.join(' '), g.win, g.special.join(' '), g.tips.join(' ')].join(' '));
+      }
+      return cgSearchCache[g.id];
+    }
+
+    // ---------- state ----------
+
+    const cardState = { view: 'library', openId: null, query: '', category: 'all', players: 'any', difficulty: 'any', favOnly: false, scrollY: 0, favorites: null };
+    let cgToastTimer = null;
+
+    function cgLoadFavorites() {
+      if (cardState.favorites) return;
+      let list = [];
+      try { const raw = localStorage.getItem('getCardFavorites'); list = raw ? JSON.parse(raw) : []; } catch (e) { list = []; }
+      cardState.favorites = Array.isArray(list) ? list.filter(id => typeof id === 'string' && cgFindGame(id)) : [];
+    }
+    function cgSaveFavorites() {
+      try { localStorage.setItem('getCardFavorites', JSON.stringify(cardState.favorites)); } catch (e) { /* storage unavailable */ }
+    }
+    function cgIsFav(id) { cgLoadFavorites(); return cardState.favorites.includes(id); }
+
+    function cgToast(msg) {
+      let el = document.getElementById('cg-toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'cg-toast';
+        if (document.body && document.body.appendChild) document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      el.className = 'fixed left-1/2 -translate-x-1/2 bottom-24 z-[90] max-w-[90vw] px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg bg-brand-gold text-brand-black';
+      clearTimeout(cgToastTimer);
+      cgToastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    // ---------- filtering ----------
+
+    function cgFilteredGames() {
+      const s = cardState;
+      cgLoadFavorites();
+      const words = cgNorm(s.query).split(' ').filter(Boolean);
+      const phrase = cgNorm(s.query);
+      const list = CARD_GAMES.filter(g => {
+        if (s.category !== 'all' && g.category !== s.category) return false;
+        if (s.difficulty !== 'any' && g.difficulty !== s.difficulty) return false;
+        if (s.players !== 'any') {
+          if (s.players === '6+') { if (g.players[1] < 6) return false; }
+          else { const n = Number(s.players); if (n < g.players[0] || n > g.players[1]) return false; }
+        }
+        if (s.favOnly && !s.favorites.includes(g.id)) return false;
+        if (words.length) {
+          const text = cgSearchText(g);
+          if (!words.every(w => text.includes(w))) return false;
+        }
+        return true;
+      });
+      if (phrase) {
+        // Games whose NAME matches come first.
+        list.sort((a, b) => (cgNorm(b.name).includes(phrase) ? 1 : 0) - (cgNorm(a.name).includes(phrase) ? 1 : 0));
+      }
+      return list;
+    }
+
+    // ---------- rendering: library ----------
+
+    function cgMiniCardHtml(g) {
+      const red = cgIsRed(g.art[1]);
+      return `<div aria-hidden="true" class="relative flex-shrink-0 w-11 h-[60px] rounded-md bg-amber-50 border border-amber-900/40 shadow-md flex items-center justify-center ${red ? 'text-red-600' : 'text-neutral-900'}">
+        <span class="absolute top-0.5 left-1 text-[10px] font-black leading-none">${cgEsc(g.art[0])}</span>
+        <span class="text-2xl leading-none">${cgEsc(g.art[1])}</span>
+      </div>`;
+    }
+
+    function cgDifficultyBadge(d) {
+      const n = cgDifficultyDots(d);
+      return `<span class="inline-flex items-center gap-1 text-[10px] font-bold ${cgDifficultyClass(d)}" title="Difficulty: ${cgEsc(d)}"><span aria-hidden="true">${'●'.repeat(n)}${'○'.repeat(3 - n)}</span>${cgEsc(d)}</span>`;
+    }
+
+    function cgCardHtml(g) {
+      const fav = cgIsFav(g.id);
+      return `
+        <div class="relative">
+          <button onclick="cgOpenGame('${g.id}')" class="w-full text-left flex gap-3 bg-brand-black/60 border border-brand-gold/20 hover:border-brand-gold/60 rounded-2xl p-3 pr-11 transition">
+            ${cgMiniCardHtml(g)}
+            <span class="min-w-0 flex-grow">
+              <span class="block font-bold text-brand-gold text-sm leading-tight">${cgEsc(g.name)}</span>
+              <span class="block text-[10px] uppercase tracking-wide text-amber-200/50 mt-0.5">${cgEsc(cgCategory(g.category).label)}</span>
+              <span class="block text-[11px] text-amber-100/80 mt-1">${cgEsc(cgPlayersText(g))} &middot; ${cgEsc(g.time)}</span>
+              <span class="block mt-1">${cgDifficultyBadge(g.difficulty)}</span>
+            </span>
+          </button>
+          <button onclick="cgToggleFav('${g.id}')" aria-label="${fav ? 'Remove from favourites' : 'Save to favourites'}: ${cgEsc(g.name)}" aria-pressed="${fav}"
+            class="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-lg ${fav ? 'text-brand-gold' : 'text-amber-200/40 hover:text-brand-gold'}">${fav ? '★' : '☆'}</button>
+        </div>`;
+    }
+
+    function cgChipRow(title, items, current, handler) {
+      const chips = items.map(it => `<button onclick="${handler}('${it.value}')" class="flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${current === it.value ? 'bg-brand-gold text-brand-black border-brand-gold' : 'bg-brand-black/60 text-amber-100 border-brand-gold/30'}">${cgEsc(it.label)}</button>`).join('');
+      return `<div><p class="text-[9px] font-bold text-amber-200/50 uppercase tracking-wider mb-1">${cgEsc(title)}</p><div class="flex gap-1.5 overflow-x-auto pb-1">${chips}</div></div>`;
+    }
+
+    function cgChipsHtml() {
+      const s = cardState;
+      const cats = [{ value: 'all', label: 'All games' }].concat(CARD_CATEGORIES.map(c => ({ value: c.key, label: c.label })));
+      const players = [{ value: 'any', label: 'Any' }].concat(['1', '2', '3', '4', '5', '6+'].map(v => ({ value: v, label: v })));
+      const diffs = [{ value: 'any', label: 'Any' }, { value: 'Easy', label: 'Easy' }, { value: 'Medium', label: 'Medium' }, { value: 'Hard', label: 'Hard' }];
+      const filtersOn = s.category !== 'all' || s.players !== 'any' || s.difficulty !== 'any' || s.favOnly || s.query.trim();
+      cgLoadFavorites();
+      return `
+        ${cgChipRow('Category', cats, s.category, 'cgSetCategory')}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${cgChipRow('Number of players', players, s.players, 'cgSetPlayers')}
+          ${cgChipRow('Difficulty', diffs, s.difficulty, 'cgSetDifficulty')}
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="cgToggleFavOnly()" aria-pressed="${s.favOnly}" class="px-3 py-1.5 rounded-full text-[11px] font-bold border ${s.favOnly ? 'bg-brand-gold text-brand-black border-brand-gold' : 'bg-brand-black/60 text-amber-100 border-brand-gold/30'}">★ Favourites only (${s.favorites.length})</button>
+          ${filtersOn ? '<button onclick="cgClearFilters()" class="px-3 py-1.5 rounded-full text-[11px] font-bold border bg-red-900/30 text-red-300 border-red-500/40">Clear filters</button>' : ''}
+        </div>`;
+    }
+
+    function cgResultsHtml() {
+      const list = cgFilteredGames();
+      const s = cardState;
+      const count = `<p id="cg-count" class="text-[11px] text-amber-200/60 px-1 mb-2">Showing ${list.length} of ${CARD_GAMES.length} games</p>`;
+      if (!list.length) {
+        return count + `<div class="bg-brand-brownCard border border-brand-gold/20 rounded-2xl p-6 text-center text-xs text-amber-200/60">${s.favOnly && cardState.favorites.length === 0 ? 'You have not saved any favourites yet. Tap the ☆ on a game to save it.' : 'No games match. Try clearing a filter or searching for something else.'}</div>`;
+      }
+      return count + `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${list.map(cgCardHtml).join('')}</div>`;
+    }
+
+    function cgLibraryHtml() {
+      const s = cardState;
+      const kit = ['One standard 52-card deck.', 'Two decks if possible (Spider Solitaire and bigger groups use two).', 'A spare deck in waterproof packaging.', 'A small printed copy of the most popular game rules (use the Print buttons below).', 'Pencil and paper for keeping scores.'];
+      return `
+        <div class="max-w-5xl mx-auto space-y-4">
+          <section class="bg-brand-brownCard border border-brand-gold/30 p-5 rounded-2xl shadow-lg">
+            <div class="flex items-center justify-between gap-2">
+              <button onclick="backToGameRoom()" class="text-xs font-bold bg-brand-black/60 border border-brand-gold/30 text-amber-100 rounded-lg px-3 py-2">&larr; Game Room</button>
+              <h2 class="text-lg sm:text-xl font-black text-brand-gold text-center flex-grow">🃏 CARD GAMES</h2>
+              <span class="w-[86px]" aria-hidden="true"></span>
+            </div>
+            <p class="text-[11px] text-amber-200/60 uppercase tracking-widest text-center mt-1">${CARD_GAMES.length} rule guides for one standard deck</p>
+          </section>
+
+          <section class="bg-brand-black/70 border-2 border-brand-gold/60 p-5 rounded-2xl shadow-lg space-y-2">
+            <h3 class="text-base sm:text-lg font-black text-brand-gold text-center">🔦 NO POWER? NO INTERNET? NO PROBLEM.</h3>
+            <p class="text-xs text-amber-100/90 leading-relaxed">Every rule in this library is written into the GET HUB page itself. Opening a game never fetches anything from the internet, so the instructions are readable for as long as the HUB page is open on your device.</p>
+            <p class="text-xs text-amber-300 leading-relaxed bg-amber-500/10 border border-amber-500/30 rounded-xl p-3"><strong>Honest limit:</strong> the HUB is not yet an offline app. It loads its styling and some tools from the internet each time and has no offline mode, so it may not open at all without a connection (it only might if your browser still has it saved, so do not count on it). For a blackout, use the <strong>Print</strong> buttons to keep paper copies of the rules in your emergency kit. Favourites are saved on this device only.</p>
+          </section>
+
+          <section class="bg-brand-brownCard border border-brand-gold/30 p-4 rounded-2xl shadow-lg">
+            <h3 class="text-xs font-black text-brand-gold uppercase tracking-wider mb-2">What to keep in your emergency kit</h3>
+            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-amber-100/90">${kit.map(k => `<li class="flex gap-2"><span class="text-brand-gold" aria-hidden="true">✓</span><span>${cgEsc(k)}</span></li>`).join('')}</ul>
+          </section>
+
+          <section class="bg-brand-brownCard border border-brand-gold/30 p-4 rounded-2xl shadow-lg space-y-3">
+            <div class="flex gap-2">
+              <input id="cg-search" type="search" value="${cgEsc(s.query)}" oninput="cgOnSearch(this.value)" placeholder="Search games, e.g. slap, solo, kids" aria-label="Search card games" autocomplete="off"
+                class="flex-grow min-w-0 bg-brand-black border border-brand-gold/30 rounded-lg px-3 py-2.5 text-sm text-amber-100 focus:outline-none focus:border-brand-gold">
+              <button onclick="cgRandomGame()" class="flex-shrink-0 bg-brand-gold hover:bg-brand-goldLight text-brand-black font-bold text-xs px-3 rounded-lg transition">🎲 Random</button>
+            </div>
+            <div id="cg-chips" class="space-y-3">${cgChipsHtml()}</div>
+            <div class="flex flex-wrap gap-2 pt-1 border-t border-brand-gold/20">
+              <button onclick="cgPrintStarter()" class="text-[11px] font-bold bg-brand-black/60 border border-brand-gold/40 text-brand-gold rounded-lg px-3 py-2">🖨 Print starter pack (${CARD_STARTER_IDS.length} games)</button>
+              <button onclick="cgPrintAll()" class="text-[11px] font-bold bg-brand-black/60 border border-brand-gold/40 text-brand-gold rounded-lg px-3 py-2">🖨 Print all ${CARD_GAMES.length} games</button>
+            </div>
+          </section>
+
+          <div id="cg-results">${cgResultsHtml()}</div>
+          <p class="text-[10px] text-amber-200/40 text-center pb-2">GET – STAY READY. STAY ENTERTAINED.</p>
+        </div>`;
+    }
+
+    // ---------- rendering: one game ----------
+
+    function cgListHtml(items, ordered) {
+      const tag = ordered ? 'ol' : 'ul';
+      return `<${tag} class="${ordered ? 'list-decimal' : 'list-disc'} pl-5 space-y-2 text-sm text-amber-100/90 leading-relaxed">${items.map(i => `<li>${cgEsc(i)}</li>`).join('')}</${tag}>`;
+    }
+
+    function cgSectionHtml(title, body) {
+      return `<section class="bg-brand-brownCard border border-brand-gold/30 p-4 sm:p-5 rounded-2xl shadow-lg"><h3 class="text-xs font-black text-brand-gold uppercase tracking-wider mb-2">${cgEsc(title)}</h3>${body}</section>`;
+    }
+
+    function cgDetailHtml(g) {
+      const fav = cgIsFav(g.id);
+      const badge = (label, value) => `<div class="bg-brand-black/60 border border-brand-gold/20 rounded-xl px-3 py-2 text-center"><p class="text-[9px] text-amber-200/50 uppercase tracking-wider">${cgEsc(label)}</p><p class="text-xs font-bold text-amber-100">${value}</p></div>`;
+      return `
+        <div class="max-w-3xl mx-auto space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="cgBackToLibrary()" class="text-xs font-bold bg-brand-black/60 border border-brand-gold/30 text-amber-100 rounded-lg px-3 py-2">&larr; All card games</button>
+            <div class="flex gap-2">
+              <button onclick="cgPrintGame('${g.id}')" aria-label="Print these rules" class="text-xs font-bold bg-brand-black/60 border border-brand-gold/30 text-brand-gold rounded-lg px-3 py-2">🖨 Print</button>
+              <button onclick="cgToggleFav('${g.id}')" aria-pressed="${fav}" class="text-xs font-bold border rounded-lg px-3 py-2 ${fav ? 'bg-brand-gold text-brand-black border-brand-gold' : 'bg-brand-black/60 text-brand-gold border-brand-gold/30'}">${fav ? '★ Saved' : '☆ Save'}</button>
+            </div>
+          </div>
+
+          <section class="bg-brand-brownCard border border-brand-gold/30 p-5 rounded-2xl shadow-lg flex gap-4 items-center">
+            ${cgMiniCardHtml(g)}
+            <div class="min-w-0">
+              <h2 class="text-xl font-black text-brand-gold leading-tight">${cgEsc(g.name)}</h2>
+              <p class="text-[10px] uppercase tracking-wide text-amber-200/50">${cgEsc(cgCategory(g.category).full)}</p>
+              ${g.aka ? `<p class="text-[11px] text-amber-200/60 mt-0.5">${cgEsc(g.aka)}</p>` : ''}
+            </div>
+          </section>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${badge('Players', cgEsc(cgPlayersText(g)))}
+            ${badge('Time', cgEsc(g.time))}
+            ${badge('Difficulty', cgDifficultyBadge(g.difficulty))}
+            ${badge('Decks', cgEsc(g.decks))}
+          </div>
+
+          <div class="bg-brand-black/60 border border-brand-gold/40 rounded-2xl p-4 text-xs text-amber-100/90 leading-relaxed"><strong class="text-brand-gold">Version used:</strong> ${cgEsc(g.version)}</div>
+
+          ${cgSectionHtml('Objective', `<p class="text-sm text-amber-100/90 leading-relaxed">${cgEsc(g.objective)}</p>`)}
+          ${cgSectionHtml('Setup', cgListHtml(g.setup, false))}
+          ${cgSectionHtml('Rules, step by step', cgListHtml(g.rules, true))}
+          ${cgSectionHtml('Winning condition', `<p class="text-sm text-amber-100/90 leading-relaxed">${cgEsc(g.win)}</p>`)}
+          ${cgSectionHtml('Special rules', cgListHtml(g.special, false))}
+          ${cgSectionHtml('Beginner tips', cgListHtml(g.tips, false))}
+
+          <div class="grid grid-cols-2 gap-2 pb-2">
+            <button onclick="cgBackToLibrary()" class="py-3 rounded-xl text-xs font-bold bg-brand-black/60 border border-brand-gold/30 text-amber-100">&larr; Back to the library</button>
+            <button onclick="cgRandomGame()" class="py-3 rounded-xl text-xs font-black bg-brand-gold text-brand-black">🎲 Another game</button>
+          </div>
+        </div>`;
+    }
+
+    function renderCardGamesHtml() {
+      const g = cardState.view === 'detail' ? cgFindGame(cardState.openId) : null;
+      if (!g) { cardState.view = 'library'; return cgLibraryHtml(); }
+      return cgDetailHtml(g);
+    }
+
+    // ---------- actions ----------
+
+    function cgRefreshLibrary() {
+      const chips = document.getElementById('cg-chips');
+      const results = document.getElementById('cg-results');
+      if (chips) chips.innerHTML = cgChipsHtml();
+      if (results) results.innerHTML = cgResultsHtml();
+    }
+
+    function cgOnSearch(value) { cardState.query = String(value || ''); cgRefreshLibrary(); }
+    function cgSetCategory(v) { cardState.category = v; cgRefreshLibrary(); }
+    function cgSetPlayers(v) { cardState.players = v; cgRefreshLibrary(); }
+    function cgSetDifficulty(v) { cardState.difficulty = v; cgRefreshLibrary(); }
+    function cgToggleFavOnly() { cardState.favOnly = !cardState.favOnly; cgRefreshLibrary(); }
+    function cgClearFilters() {
+      Object.assign(cardState, { query: '', category: 'all', players: 'any', difficulty: 'any', favOnly: false });
+      const input = document.getElementById('cg-search');
+      if (input) input.value = '';
+      cgRefreshLibrary();
+    }
+
+    function cgToggleFav(id) {
+      cgLoadFavorites();
+      const g = cgFindGame(id);
+      if (!g) return;
+      const i = cardState.favorites.indexOf(id);
+      if (i === -1) cardState.favorites.push(id); else cardState.favorites.splice(i, 1);
+      cgSaveFavorites();
+      if (cardState.view === 'detail') renderGameRoom(); else cgRefreshLibrary();
+    }
+
+    function cgOpenGame(id) {
+      if (!cgFindGame(id)) return;
+      if (cardState.view === 'library') cardState.scrollY = (typeof window !== 'undefined' && window.scrollY) || 0;
+      cardState.view = 'detail';
+      cardState.openId = id;
+      renderGameRoom();
+      if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0);
+    }
+
+    function cgBackToLibrary() {
+      cardState.view = 'library';
+      renderGameRoom();
+      if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, cardState.scrollY || 0);
+    }
+
+    function cgRandomGame() {
+      let pool = cgFilteredGames();
+      let note = '';
+      if (!pool.length) {
+        pool = CARD_GAMES.slice();
+        note = 'No games match your filters, so here is one from the whole library.';
+        Object.assign(cardState, { query: '', category: 'all', players: 'any', difficulty: 'any', favOnly: false });
+      }
+      if (pool.length > 1 && cardState.openId) pool = pool.filter(g => g.id !== cardState.openId);
+      const g = pool[Math.floor(Math.random() * pool.length)];
+      cgOpenGame(g.id);
+      cgToast(note || 'How about ' + g.name + '?');
+    }
+
+    // ---------- printing ----------
+
+    function cgGamePrintHtml(g, pageBreak) {
+      const list = (items, ordered) => `<${ordered ? 'ol' : 'ul'}>${items.map(i => `<li>${cgEsc(i)}</li>`).join('')}</${ordered ? 'ol' : 'ul'}>`;
+      return `<article class="game${pageBreak ? ' break' : ''}">
+        <h2>${cgEsc(g.name)}</h2>
+        <p class="meta">${cgEsc(cgCategory(g.category).full)} &middot; ${cgEsc(cgPlayersText(g))} &middot; ${cgEsc(g.time)} &middot; ${cgEsc(g.difficulty)} &middot; Decks: ${cgEsc(g.decks)}${g.aka ? ' &middot; ' + cgEsc(g.aka) : ''}</p>
+        <p class="ver"><b>Version used:</b> ${cgEsc(g.version)}</p>
+        <h3>Objective</h3><p>${cgEsc(g.objective)}</p>
+        <h3>Setup</h3>${list(g.setup, false)}
+        <h3>Rules, step by step</h3>${list(g.rules, true)}
+        <h3>Winning condition</h3><p>${cgEsc(g.win)}</p>
+        <h3>Special rules</h3>${list(g.special, false)}
+        <h3>Beginner tips</h3>${list(g.tips, false)}
+      </article>`;
+    }
+
+    function cgBuildPrintHtml(games, title) {
+      const body = games.map((g, i) => cgGamePrintHtml(g, i < games.length - 1)).join('');
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${cgEsc(title)}</title>
+<style>
+  body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;padding:18px;font-size:13px;line-height:1.45;}
+  h1{font-size:20px;margin:0 0 2px;} .sub{color:#555;margin:0 0 14px;font-size:12px;}
+  h2{font-size:18px;margin:0 0 2px;} h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 3px;color:#7a5a00;}
+  .meta{color:#555;font-size:11px;margin:0 0 6px;} .ver{background:#f6f1de;border:1px solid #d8c88a;border-radius:4px;padding:6px 8px;margin:6px 0;}
+  ul,ol{margin:2px 0 4px 18px;padding:0;} li{margin:2px 0;}
+  .break{page-break-after:always;break-after:page;}
+  .noprint{margin:0 0 14px;} .noprint button{font-size:14px;padding:8px 16px;}
+  @media print{.noprint{display:none;} body{padding:0;} @page{margin:14mm;}}
+</style></head><body>
+<div class="noprint"><button onclick="window.print()">Print / Save as PDF</button></div>
+<h1>GET HUB &ndash; ${cgEsc(title)}</h1><p class="sub">Rules for a standard 52-card deck. GET &ndash; STAY READY. STAY ENTERTAINED.</p>
+${body}
+</body></html>`;
+    }
+
+    function cgOpenPrint(html) {
+      let w = null;
+      try { w = window.open('', '_blank'); } catch (e) { w = null; }
+      if (!w || !w.document) { cgToast('Allow pop-ups to print the rules.'); return; }
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      setTimeout(() => { try { w.focus(); w.print(); } catch (e) { /* the page has its own Print button */ } }, 400);
+    }
+
+    function cgPrintGame(id) { const g = cgFindGame(id); if (g) cgOpenPrint(cgBuildPrintHtml([g], g.name)); }
+    function cgPrintStarter() { cgOpenPrint(cgBuildPrintHtml(CARD_STARTER_IDS.map(cgFindGame).filter(Boolean), 'Card Games Starter Pack')); }
+    function cgPrintAll() { cgOpenPrint(cgBuildPrintHtml(CARD_GAMES, 'Card Games Manual')); }
 
     function toggleLocation() {
       if (!navigator.geolocation) return;
